@@ -24,18 +24,65 @@ def _schedule(req: Request) -> list[date]:
 
 def _evaluate(amounts, exponents, y, m):
     lb = math.log1p(y / m)
-    pvs = tuple(a * math.exp(-w * lb) for a, w in zip(amounts, exponents))
+    try:
+        pvs = tuple(a * math.exp(-w * lb) for a, w in zip(amounts, exponents))
+    except OverflowError as exc:
+        raise BondError("NUMERICAL_OVERFLOW", "Discounted cash flow overflowed") from exc
     return fsum(pvs), pvs
 
+def _log_price(amounts, exponents, y, m):
+    base = math.log1p(y / m)
+    terms = [math.log(amount) - w * base for amount, w in zip(amounts, exponents) if amount > 0]
+    if not terms:
+        raise BondError("INVALID_MARKET_DATA", "Cash flows have no positive amount")
+    top = max(terms)
+    return top + math.log(fsum(math.exp(term - top) for term in terms))
+
 def _solve(target, amounts, exponents, m):
-    def g(y): return math.log(_evaluate(amounts, exponents, y, m)[0]) - math.log(target)
+    if not math.isfinite(target) or target <= 0:
+        raise BondError("INVALID_MARKET_DATA", "Dirty target price must be positive and finite", "market.price")
+    if not any(w > 0 for w in exponents):
+        raise BondError("INVALID_SETTLEMENT", "Price does not depend on yield")
+    log_target = math.log(target)
+    def g(y): return _log_price(amounts, exponents, y, m) - log_target
     lo, hi = -0.5, 10.0; flo, fhi = g(lo), g(hi)
+    if flo == 0: return lo, 0, flo
+    if fhi == 0: return hi, 0, fhi
     if flo < 0 or fhi > 0: raise BondError("INVALID_YIELD_DOMAIN", "Price has no yield within the supported domain")
+    a, b, c = lo, hi, lo
+    fa, fb, fc = flo, fhi, flo
+    d = e = b - a
     for n in range(1, 101):
-        mid = (lo + hi) / 2; fm = g(mid)
-        if abs(fm) <= 1e-9 or hi - lo <= 1e-12: return mid, n, fm
-        if fm > 0: lo = mid
-        else: hi = mid
+        if fb * fc > 0:
+            c, fc = a, fa
+            d = e = b - a
+        if abs(fc) < abs(fb):
+            a, b, c = b, c, b
+            fa, fb, fc = fb, fc, fb
+        half_width = (c - b) / 2
+        if fb == 0 or abs(c - b) <= 1e-12:
+            if abs(fb) <= 1e-9: return b, n, fb
+            raise BondError("SOLVER_NON_CONVERGENCE", "Yield residual exceeds tolerance")
+        tolerance = 2 * math.ulp(b) + 1e-15
+        if abs(e) >= tolerance and abs(fa) > abs(fb):
+            s = fb / fa
+            if a == c:
+                p, q = 2 * half_width * s, 1 - s
+            else:
+                q, r = fa / fc, fb / fc
+                p = s * (2 * half_width * q * (q - r) - (b - a) * (r - 1))
+                q = (q - 1) * (r - 1) * (s - 1)
+            if p > 0: q = -q
+            p = abs(p)
+            if q != 0 and 2 * p < min(3 * half_width * q - abs(tolerance * q), abs(e * q)):
+                e, d = d, p / q
+            else:
+                d = e = half_width
+        else:
+            d = e = half_width
+        a, fa = b, fb
+        b += d if abs(d) > tolerance else math.copysign(tolerance, half_width)
+        fb = g(b)
     raise BondError("SOLVER_NON_CONVERGENCE", "Yield solver reached its iteration limit")
 
 def price(req: Request) -> dict:
@@ -44,6 +91,7 @@ def price(req: Request) -> dict:
     period_days = (dates[period_index + 1] - dates[period_index]).days
     fraction = (s - dates[period_index]).days / period_days
     coupon = i.face_value * i.coupon_rate / i.coupon_frequency
+    if not math.isfinite(coupon): raise BondError("NUMERICAL_OVERFLOW", "Coupon amount overflowed")
     flows = [(k, d, coupon + (i.redemption_amount if d == i.maturity_date else 0.0)) for k, d in enumerate(dates[1:], 1) if d > s]
     if not flows: raise BondError("INVALID_SETTLEMENT", "No buyer-owned cash flows remain")
     exponents = [k - period_index - fraction for k, _, _ in flows]
@@ -54,6 +102,8 @@ def price(req: Request) -> dict:
     if req.market_kind == "price": y, iterations, residual = _solve(target, amounts, exponents, req.compounding_frequency)
     else: y = req.market_value; iterations = residual = None
     dirty, pvs = _evaluate(amounts, exponents, y, req.compounding_frequency)
+    if dirty <= 0 or not math.isfinite(dirty):
+        raise BondError("NUMERICAL_OVERFLOW", "Present value is not representable")
     dirty_per_100 = dirty / i.face_value * 100; accrued_per_100 = accrued / i.face_value * 100; clean_per_100 = dirty_per_100 - accrued_per_100
     m = req.compounding_frequency
     macaulay = fsum((w / m) * pv for w, pv in zip(exponents, pvs)) / dirty
@@ -66,7 +116,7 @@ def price(req: Request) -> dict:
         with localcontext() as ctx:
             ctx.prec = 400
             quantum = Decimal(1).scaleb(-places)
-            return float(Decimal(str(v)).quantize(quantum, rounding=ROUND_HALF_EVEN))
+            return float(Decimal(v).quantize(quantum, rounding=ROUND_HALF_EVEN))
     result = {"instrument_id": i.instrument_id, "settlement_date": s.isoformat(), "market_snapshot_id": req.snapshot_id, "pricing_method": "YIELD", "clean_price": rounded(rounded(dirty, 2) - rounded(accrued, 2), 2), "dirty_price": rounded(dirty, 2), "accrued_interest": rounded(accrued, 2), "clean_price_per_100": rounded(clean_per_100, 10), "dirty_price_per_100": rounded(dirty_per_100, 10), "yield_to_maturity": rounded(y, 12), "macaulay_duration": rounded(macaulay, 10), "modified_duration": rounded(modified, 10), "convexity": rounded(convexity, 10), "dv01": rounded(dv01, 10), "dv01_per_100": rounded(dv01 / i.face_value * 100, 10), "remaining_cash_flows": len(flows), "conventions_used": {"day_count_convention": i.day_count_convention, "business_day_convention": i.business_day_convention, "yield_basis": req.yield_basis, "compounding_frequency": req.compounding_frequency, "defaults_applied": list(req.defaults_applied)}}
     if req.market_kind == "price": result["solver"] = {"yield": y, "iterations": iterations, "residual": residual, "solver_method": "BRENT"}
     if req.trace: result["pricing_trace"] = [{"contractual_date": d.isoformat(), "amount": amount, "discount_time": w} for (_, d, amount), w in zip(flows, exponents)]

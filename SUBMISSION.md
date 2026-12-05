@@ -11,23 +11,23 @@ Build a deterministic, high-throughput bond valuation engine that handles financ
 
 ## 2. Solution Approach with Use Case
 
-The current runnable foundation reads a sample fixed-rate bond and yield, validates its limited supported conventions, constructs regular coupon flows, and returns prices and accrued interest. Further instrument and convention support is planned in the separately supplied specification. Design choices and limitations will be updated to reflect delivered functionality.
+The current engine handles regular fixed-rate bonds under its supported ACT/365 Fixed and period-basis conventions. It validates inputs, builds coupon flows, prices from yield, solves yield from price with Brent's method, computes risk measures, and estimates a separate demand scenario. Broader conventions and instruments in the specification remain planned.
 
 ## 3. User Interface Design
 
-A command-line demo emits JSON. The planned interface adds individual valuation, yield solving, batch, demand, and benchmark commands.
+A command-line demo emits JSON from the sample request. The Python service accepts individual valuation and yield-solving requests and supports demand scenarios. The benchmark command measures the in-process path; a batch interface remains planned.
 
 ## 4. System Architecture & Technical Approach
 
-The planned modular Python engine separates validation, schedules, cash flows, pricing, solvers, risk, and serialization. The initial implementation uses Python's standard library and a pinned container base.
+The modular Python engine separates parsing, pricing, risk calculations, demand scenarios, service handling, and CLI serialization. Production code uses Python's standard library and a pinned container base. QuantLib 1.44 and Hypothesis are confined to the test image.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-Starter tests cover deterministic output, clean/dirty/accrued reconciliation, price decrease as yield rises, and rejection of unsupported terms. Additional invariants and concurrency tests remain to be implemented.
+Tests cover deterministic output, clean/dirty/accrued reconciliation, monotonic price with yield, final principal, contiguous regular periods, input rejection, and yield round trips. An independent Decimal pricer checks randomly generated regular bonds. QuantLib checks the sample's clean price, accrued interest, Macaulay and modified duration, and convexity under matching conventions. Concurrency and broader convention tests remain planned.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-**TODO:** Insert measured results, baseline, environment, and methodology. No benchmark has been run yet.
+On a Windows 11 host with Python 3.13.12, 16 logical cores, and an AMD64 Family 23 Model 96 processor, the Phase 3 baseline used 100 warmups and 1,000 timed iterations for each workload. The full p50/p95/p99 result and method are in `benchmarks/results/phase3-baseline.json`. These are in-process measurements and exclude Docker build and JSON file I/O. They are a baseline for later scaling work, not a throughput target.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
@@ -35,6 +35,6 @@ Starter tests cover deterministic output, clean/dirty/accrued reconciliation, pr
 
 ## 8. AI Assistance Audit Log
 
-AI assistance was used to interpret the brief and create this starter repository. The first generated discount exponent counted periods from issue instead of settlement, making the sample dirty price 768.95 for a near-par bond. A local run exposed the mistake; the exponent now subtracts the settlement position on the coupon grid and a numeric regression test checks the result. **TODO:** Record the specific AI engine and all other tools actually used, and verify the final corrected value against a financial reference.
+AI assistance was used to interpret the brief and implement the engine. The first generated discount exponent counted periods from issue instead of settlement, making the sample dirty price 768.95 for a near-par bond. A local run exposed the mistake; the exponent now subtracts the settlement position on the coupon grid and a numeric regression test checks it. Later reviews identified a midpoint-only solver mislabeled Brent and numeric overflow/rounding errors; these were corrected and tested. The Phase 3 sample clean price and risk measures were checked against QuantLib 1.44. See `docs/ai_assistance_log.md` for the audit draft. **TODO:** Candidate to confirm all AI tools and exact models used.
 
 This is a draft, not a ready submission. Complete the candidate details, implementation evidence, benchmarks, and audit log before the deadline.

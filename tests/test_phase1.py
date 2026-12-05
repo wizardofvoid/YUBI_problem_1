@@ -43,6 +43,9 @@ class Phase1Tests(unittest.TestCase):
         with self.assertRaises(BondError): value(dict(SAMPLE, settlement_date="2030-01-15"))
         bad = json.loads(json.dumps(SAMPLE)); bad["instrument"]["maturity_date"] = "3026-01-15"; bad["settlement_date"] = "2026-03-10"
         with self.assertRaises(BondError): value(bad)
+        over_century = json.loads(json.dumps(SAMPLE))
+        over_century["instrument"]["maturity_date"] = "2125-01-16"
+        with self.assertRaises(BondError): value(over_century)
 
     def test_cli_rejected_request_has_exit_two(self):
         path = Path("tmp/phase1-invalid.json"); path.parent.mkdir(exist_ok=True); path.write_text(json.dumps(dict(SAMPLE, typo=True)))
@@ -51,5 +54,13 @@ class Phase1Tests(unittest.TestCase):
 
     def test_duplicate_json_key_rejected(self):
         with self.assertRaises(BondError): parse_json('{"instrument": {}, "instrument": {}}')
+
+    def test_half_cent_uses_binary_float_rounding(self):
+        request = json.loads(json.dumps(SAMPLE))
+        request["instrument"].update(face_value=2.675, redemption_amount=2.675, coupon_rate=0,
+                                     issue_date="2025-01-15", maturity_date="2026-01-15")
+        request["settlement_date"] = "2025-01-15"
+        request["market"]["yield"] = 0
+        self.assertEqual(value(request)["dirty_price"], 2.67)
 
 if __name__ == "__main__": unittest.main()

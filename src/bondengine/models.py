@@ -25,7 +25,6 @@ class Request:
     market_kind: str
     market_value: float
     price_type: str | None
-    yield_value: float | None
     yield_basis: str
     compounding_frequency: int
     trace: bool

@@ -342,7 +342,7 @@ request → validation → domain objects → calendar + day count
 
 Variants: `DAY_COUNT` basis gives clean 101.6076792761; `ACCRUAL` coupons give clean 101.6545628554.
 
-These came from a standalone script implementing the formulas above, with duration and convexity checked by finite differences. They are **not yet checked against QuantLib**.
+These came from a standalone script implementing the formulas above, with duration and convexity checked by finite differences. The regular sample clean price, accrued interest, Macaulay and modified duration, and convexity have also been checked against QuantLib 1.44 with a matching `ActualActual(ISMA, schedule)` coupon convention. The `DAY_COUNT` and `ACCRUAL` variants have not yet been checked against QuantLib; see `docs/decisions.md` for the measured comparison and convention limits.
 
 **Tolerances**
 

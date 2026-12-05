@@ -1,9 +1,12 @@
-.PHONY: run test
+.PHONY: run test benchmark
 
 run:
 	docker build -t yubi-bondengine .
 	docker run --rm yubi-bondengine
 
 test:
-	docker build -t yubi-bondengine .
-	docker run --rm yubi-bondengine python -m unittest discover -s tests -v
+	docker build --target test -t yubi-bondengine-test .
+	docker run --rm yubi-bondengine-test
+
+benchmark:
+	python benchmarks/benchmark.py

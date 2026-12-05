@@ -1,6 +1,8 @@
 import copy
 import json
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from bondengine.cache import ContractCache
 from bondengine.calendar import validate_calendar
@@ -13,6 +15,19 @@ from tests.test_phase7 import curve_request
 
 
 class Phase8CacheTests(unittest.TestCase):
+    def test_shared_cache_publishes_one_entry_to_concurrent_callers(self):
+        cache = ContractCache(1)
+        barrier = Barrier(8)
+
+        def read(_):
+            barrier.wait()
+            return value(SAMPLE, cache=cache)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(read, range(8)))
+        self.assertTrue(all(result == results[0] for result in results))
+        self.assertEqual((cache.hits, cache.misses), (7, 1))
+
     def test_cached_and_uncached_results_are_identical(self):
         requests = [copy.deepcopy(SAMPLE), curve_request()]
         stub = copy.deepcopy(SAMPLE)

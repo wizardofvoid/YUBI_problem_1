@@ -11,3 +11,5 @@ test:
 benchmark:
 	python benchmarks/benchmark.py
 	python benchmarks/phase8_batch_benchmark.py
+	python benchmarks/phase9_benchmark.py
+	python benchmarks/phase9_scale_benchmark.py

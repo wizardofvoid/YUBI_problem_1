@@ -5,8 +5,11 @@ import os
 import subprocess
 import sys
 import unittest
+from datetime import date
 
+from bondengine.curve_pricing import evaluate_curve
 from bondengine.errors import BondError
+from bondengine.models import CurveQuote
 from bondengine.service import value
 from tests.test_phase1 import SAMPLE
 
@@ -131,4 +134,14 @@ class Phase7Tests(unittest.TestCase):
         request["market"]["discount_curve"]["nodes"][0]["discount_factor"] = 1e308
         with self.assertRaises(BondError) as caught:
             value(request)
+        self.assertEqual(caught.exception.code, "NUMERICAL_OVERFLOW")
+
+    def test_curve_factor_underflow_does_not_silently_drop_a_payment(self):
+        curve = CurveQuote(date(2026, 1, 1), (
+            (date(2027, 1, 1), 1e308),
+            (date(2028, 1, 1), 1e-300),
+        ))
+        flows = [(date(2027, 1, 1), 1.0), (date(2028, 1, 1), 1.0)]
+        with self.assertRaises(BondError) as caught:
+            evaluate_curve(flows, curve, date(2027, 1, 1))
         self.assertEqual(caught.exception.code, "NUMERICAL_OVERFLOW")

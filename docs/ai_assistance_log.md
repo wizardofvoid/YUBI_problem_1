@@ -16,3 +16,5 @@ During Phase 6, the implementation-plan zero-coupon price was found to differ fr
 The Phase 5 PR review identified five calendar and test concerns. The calendar range, file-loading boundary, direct-pricing calendar identity, and past-payment coverage behavior were checked against the local code and corrected with regression tests. The yield round-trip test tolerance was tightened to the specification.
 
 Phase 7 curve pricing was implemented with help drafting the parser, interpolation, result mapping, demo, and regression cases. The interpolation golden was checked against the plan's 0.964077510866 value; settlement normalization, adjusted dates, factors above one, and invalid curve inputs have tests.
+
+The Phase 6 PR review found a valid 1201-flow edge case for a 100-year monthly bond with two short stubs and two calendar test gaps. The flow cap and tests were corrected, then checked with the full clean-container suite. The README inconsistency reported on the PR's reviewed commit was already corrected on the local Phase 7 branch.

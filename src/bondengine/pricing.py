@@ -51,7 +51,7 @@ def _schedule(req: Request, grid: list[date] | None = None) -> list[date]:
                  and (i.first_coupon_date is None or d >= i.first_coupon_date))
     if anchor != i.maturity_date:
         dates.append(i.maturity_date)
-    if len(dates) - 1 > 1200:
+    if len(dates) - 1 > 1201:
         raise BondError("INVALID_INSTRUMENT", "Schedule exceeds supported flow bound")
     return dates
 

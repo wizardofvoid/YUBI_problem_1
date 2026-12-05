@@ -16,6 +16,17 @@ def request_from_start(start, maturity="2030-01-15"):
 
 
 class Phase6Tests(unittest.TestCase):
+    def test_100_year_monthly_bond_with_two_short_stubs(self):
+        request = request_from_start("2000-01-15", "2100-01-15")
+        request["instrument"]["coupon_frequency"] = 12
+        request["instrument"]["penultimate_coupon_date"] = "2099-12-16"
+        request["compounding_frequency"] = 12
+        result = value(request)
+        self.assertEqual(result["remaining_cash_flows"], 1201)
+        self.assertEqual(result["pricing_trace"][0]["contractual_date"], "2000-01-16")
+        self.assertEqual(result["pricing_trace"][-1]["contractual_date"], "2100-01-15")
+        self.assertEqual(result["pricing_trace"][-1]["principal_amount"], 1000)
+
     def test_short_and_long_first_stub_coupons(self):
         short = request_from_start("2026-03-01")
         first = value(short)["pricing_trace"][0]

@@ -15,7 +15,7 @@ The current engine handles fixed-rate bonds with regular and stub periods, zero-
 
 ## 3. User Interface Design
 
-A command-line demo emits JSON from the sample request. `service.value` accepts individual bond valuation and yield-solving requests. Demand scenarios use the CLI `demand` command or `demand.estimate` directly. The benchmark command measures the in-process path; a batch interface remains planned.
+A command-line demo emits JSON from sample requests. `service.value` accepts individual bond valuation and yield-solving requests. The `batch` command streams ordered JSON Lines results with optional spawned workers. Demand scenarios use the CLI `demand` command or `demand.estimate` directly. The benchmark command measures kernel, cache, and mixed batch paths.
 
 ## 4. System Architecture & Technical Approach
 
@@ -27,7 +27,7 @@ Tests cover deterministic output, clean/dirty/accrued reconciliation, monotonic 
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-On a Windows 11 host with Python 3.13.12, 16 logical cores, and an AMD64 Family 23 Model 96 processor, the Phase 3 baseline used 100 warmups and 1,000 timed iterations for each workload. The full p50/p95/p99 result and method are in `benchmarks/results/phase3-baseline.json`. These are in-process measurements and exclude Docker build and JSON file I/O. They are a baseline for later scaling work, not a throughput target.
+On a Windows 11 host with Python 3.13.12 and 16 logical cores, the saved Phase 3 baseline is in `benchmarks/results/phase3-baseline.json`. The Phase 8 10,000-row measurement found 4,047 uncached and 6,681 cached sample repricings per second. A mixed JSON Lines batch ran at 7,048 rows/s with one worker and 9,200 rows/s with four, with identical output hashes. These single-run host measurements exclude Docker build time and are not throughput guarantees; full methods and environment are in `benchmarks/results/phase8-batch.json`.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 

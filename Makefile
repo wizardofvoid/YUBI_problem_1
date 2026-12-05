@@ -10,3 +10,4 @@ test:
 
 benchmark:
 	python benchmarks/benchmark.py
+	python benchmarks/phase8_batch_benchmark.py

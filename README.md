@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements fixed-rate and zero-coupon bond pricing from yields or discount curves, price-to-yield solving, risk measures for yield pricing, and a separate demand elasticity scenario. Batch processing and other later-phase features in `SPEC.md` remain planned work.
+This repository implements fixed-rate and zero-coupon bond pricing from yields or discount curves, price-to-yield solving, risk measures for yield pricing, streaming batch valuation, and a separate demand elasticity scenario. Later-phase verification work in `SPEC.md` remains planned.
 
 ## One-command sample
 
@@ -10,7 +10,7 @@ With Docker and GNU Make installed:
 make run
 ```
 
-This builds the pinned Python image and runs a deterministic JSON sample. `make test` builds a separate test image with QuantLib 1.44 and Hypothesis, then runs the tests. The clean-container CI job checks the build and sample under a 180-second limit. `make benchmark` runs the local in-process baseline benchmark with your host Python and writes `benchmarks/results/phase3-baseline.json`.
+This builds the pinned Python image and runs a deterministic JSON sample. `make test` builds a separate test image with QuantLib 1.44 and Hypothesis, then runs the tests. The clean-container CI job checks the build and sample under a 180-second limit. `make benchmark` runs current kernel, cache, and mixed batch measurements with your host Python. Results go under `benchmarks/results/`; the saved Phase 3 baseline is retained.
 
 Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --rm yubi-bondengine`. For local Python 3.13 development, set `PYTHONPATH=src` and run `python -m bondengine demo`.
 

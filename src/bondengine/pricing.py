@@ -27,13 +27,30 @@ def _evaluate(amounts, exponents, y, m):
     pvs = tuple(a * math.exp(-w * lb) for a, w in zip(amounts, exponents))
     return fsum(pvs), pvs
 
+def _log_price(amounts, exponents, y, m):
+    base = math.log1p(y / m)
+    terms = [math.log(amount) - w * base for amount, w in zip(amounts, exponents) if amount > 0]
+    if not terms:
+        raise BondError("INVALID_MARKET_DATA", "Cash flows have no positive amount")
+    top = max(terms)
+    return top + math.log(fsum(math.exp(term - top) for term in terms))
+
 def _solve(target, amounts, exponents, m):
-    def g(y): return math.log(_evaluate(amounts, exponents, y, m)[0]) - math.log(target)
+    if not math.isfinite(target) or target <= 0:
+        raise BondError("INVALID_MARKET_DATA", "Dirty target price must be positive and finite", "market.price")
+    if not any(w > 0 for w in exponents):
+        raise BondError("INVALID_SETTLEMENT", "Price does not depend on yield")
+    log_target = math.log(target)
+    def g(y): return _log_price(amounts, exponents, y, m) - log_target
     lo, hi = -0.5, 10.0; flo, fhi = g(lo), g(hi)
+    if flo == 0: return lo, 0, flo
+    if fhi == 0: return hi, 0, fhi
     if flo < 0 or fhi > 0: raise BondError("INVALID_YIELD_DOMAIN", "Price has no yield within the supported domain")
     for n in range(1, 101):
         mid = (lo + hi) / 2; fm = g(mid)
-        if abs(fm) <= 1e-9 or hi - lo <= 1e-12: return mid, n, fm
+        if fm == 0 or hi - lo <= 1e-12:
+            if abs(fm) <= 1e-9: return mid, n, fm
+            raise BondError("SOLVER_NON_CONVERGENCE", "Yield residual exceeds tolerance")
         if fm > 0: lo = mid
         else: hi = mid
     raise BondError("SOLVER_NON_CONVERGENCE", "Yield solver reached its iteration limit")
@@ -68,6 +85,6 @@ def price(req: Request) -> dict:
             quantum = Decimal(1).scaleb(-places)
             return float(Decimal(str(v)).quantize(quantum, rounding=ROUND_HALF_EVEN))
     result = {"instrument_id": i.instrument_id, "settlement_date": s.isoformat(), "market_snapshot_id": req.snapshot_id, "pricing_method": "YIELD", "clean_price": rounded(rounded(dirty, 2) - rounded(accrued, 2), 2), "dirty_price": rounded(dirty, 2), "accrued_interest": rounded(accrued, 2), "clean_price_per_100": rounded(clean_per_100, 10), "dirty_price_per_100": rounded(dirty_per_100, 10), "yield_to_maturity": rounded(y, 12), "macaulay_duration": rounded(macaulay, 10), "modified_duration": rounded(modified, 10), "convexity": rounded(convexity, 10), "dv01": rounded(dv01, 10), "dv01_per_100": rounded(dv01 / i.face_value * 100, 10), "remaining_cash_flows": len(flows), "conventions_used": {"day_count_convention": i.day_count_convention, "business_day_convention": i.business_day_convention, "yield_basis": req.yield_basis, "compounding_frequency": req.compounding_frequency, "defaults_applied": list(req.defaults_applied)}}
-    if req.market_kind == "price": result["solver"] = {"yield": y, "iterations": iterations, "residual": residual, "solver_method": "BRENT"}
+    if req.market_kind == "price": result["solver"] = {"yield": y, "iterations": iterations, "residual": residual, "solver_method": "BISECTION"}
     if req.trace: result["pricing_trace"] = [{"contractual_date": d.isoformat(), "amount": amount, "discount_time": w} for (_, d, amount), w in zip(flows, exponents)]
     return result

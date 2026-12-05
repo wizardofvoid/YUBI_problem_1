@@ -12,7 +12,8 @@ def _date(value: Any, field: str) -> date:
 def _number(value: Any, field: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
         raise BondError("INVALID_REQUEST", "Expected a finite number", field)
-    result = float(value)
+    try: result = float(value)
+    except (OverflowError, ValueError): raise BondError("INVALID_REQUEST", "Expected a finite number", field)
     if not math.isfinite(result): raise BondError("INVALID_REQUEST", "Expected a finite number", field)
     return result
 

@@ -19,7 +19,7 @@ class Phase2Tests(unittest.TestCase):
         request = json.loads(json.dumps(SAMPLE)); request["market"] = {"snapshot_id": "MKT-001", "currency": "INR", "price": {"value_per_100": clean, "type": "CLEAN"}}
         result = value(request)
         self.assertAlmostEqual(result["yield_to_maturity"], 0.075, places=10)
-        self.assertEqual(result["solver"]["solver_method"], "BRENT")
+        self.assertEqual(result["solver"]["solver_method"], "BISECTION")
 
     def test_domain_rejection(self):
         request = json.loads(json.dumps(SAMPLE)); request["market"] = {"snapshot_id": "MKT-001", "currency": "INR", "price": {"value_per_100": 0.000000001, "type": "DIRTY"}}
@@ -32,11 +32,27 @@ class Phase2Tests(unittest.TestCase):
         self.assertAlmostEqual(solved, y, places=8)
         self.assertLessEqual(abs(residual), 1e-9)
 
+    def test_solver_handles_underflow_and_zero_discount_time(self):
+        from bondengine.pricing import _solve
+        with self.assertRaises(BondError) as caught:
+            _solve(1e-320, [1000.0], [1200.0], 12)
+        self.assertEqual(caught.exception.code, "INVALID_YIELD_DOMAIN")
+        with self.assertRaises(BondError) as caught:
+            _solve(100.0, [100.0], [0.0], 2)
+        self.assertEqual(caught.exception.code, "INVALID_SETTLEMENT")
+
     def test_demand(self):
         result = estimate({"reference_price": 100, "reference_quantity": 1000, "proposed_price": 102, "elasticity": 1.5})
         self.assertAlmostEqual(result["estimated_quantity"], 970.732885271249, places=9)
         self.assertAlmostEqual(result["demand_change_percent"], -2.926711472875, places=9)
         self.assertAlmostEqual(result["slope"], -14.275483606930, places=9)
         self.assertEqual(estimate({"reference_price": 100, "reference_quantity": 0, "proposed_price": 102, "elasticity": 1.5})["estimated_quantity"], 0)
+
+    def test_demand_rejects_boolean_and_string_inputs(self):
+        base = {"reference_price": 100, "reference_quantity": 1000, "proposed_price": 102, "elasticity": 1.5}
+        for bad in (True, "100"):
+            with self.assertRaises(BondError) as caught:
+                estimate({**base, "reference_price": bad})
+            self.assertEqual(caught.exception.code, "INVALID_DEMAND_INPUT")
 
 if __name__ == "__main__": unittest.main()

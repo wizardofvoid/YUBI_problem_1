@@ -11,7 +11,7 @@ Build a deterministic, high-throughput bond valuation engine that handles financ
 
 ## 2. Solution Approach with Use Case
 
-The current engine handles regular fixed-rate bonds under its supported ACT/365 Fixed and period-basis conventions. It validates inputs, builds coupon flows, prices from yield, solves yield from price with Brent's method, computes risk measures, and estimates a separate demand scenario. Broader conventions and instruments in the specification remain planned.
+The current engine handles regular fixed-rate bonds under six day-count conventions, two coupon amount methods, two yield bases, and five business-day rules using versioned calendars. It validates inputs, builds coupon flows, prices from yield, solves yield from price with Brent's method, computes risk measures, and estimates a separate demand scenario. Stubs and broader instruments in the specification remain planned.
 
 ## 3. User Interface Design
 
@@ -23,7 +23,7 @@ The modular Python engine separates parsing, pricing, risk calculations, demand 
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-Tests cover deterministic output, clean/dirty/accrued reconciliation, monotonic price with yield, final principal, contiguous regular periods, input rejection, and yield round trips. An independent Decimal pricer checks randomly generated regular bonds. QuantLib checks the sample's clean price, accrued interest, Macaulay and modified duration, and convexity under matching conventions. Concurrency and broader convention tests remain planned.
+Tests cover deterministic output, clean/dirty/accrued reconciliation, monotonic price with yield, final principal, contiguous regular periods, input rejection, day-count edge cases, discount-time ordering, yield round trips, calendar coverage, business-day adjustment, and contractual-date entitlement. An independent Decimal pricer checks randomly generated regular bonds. QuantLib checks the sample's clean price, accrued interest, Macaulay and modified duration, and convexity under matching conventions, plus Phase 4 accrual/day-count prices across the six supported day counts. Concurrency and stub tests remain planned.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 

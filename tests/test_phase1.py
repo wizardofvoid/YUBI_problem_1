@@ -21,7 +21,7 @@ class Phase1Tests(unittest.TestCase):
 
     def test_rejects_unknown_and_unsupported(self):
         with self.assertRaises(BondError): value(dict(SAMPLE, typo=True))
-        with self.assertRaises(BondError): value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], day_count_convention="ACT_ACT_ISDA")))
+        with self.assertRaises(BondError): value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], day_count_convention="ACT/ACT")))
         with self.assertRaises(BondError): value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], instrument_type="ZERO_COUPON")))
         with self.assertRaises(BondError): value({"instrument_id": "T", "face_value": 1000, "coupon_rate": 0.08, "coupon_frequency": 2, "issue_date": "2025-01-15", "maturity_date": "2030-01-15", "day_count_convention": "ACT_365_FIXED", "settlement_date": "2026-03-10", "yield": 0.075, "redemption_amount": 1100})
         with self.assertRaises(BondError): value(dict(SAMPLE, trace="false"))
@@ -37,7 +37,7 @@ class Phase1Tests(unittest.TestCase):
         self.assertNotIn("redemption_amount", value(explicit)["conventions_used"]["defaults_applied"])
         periodic = dict(SAMPLE, instrument=dict(SAMPLE["instrument"], coupon_amount_method="PERIODIC"))
         self.assertEqual(value(periodic)["remaining_cash_flows"], 8)
-        with self.assertRaises(BondError): value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], coupon_amount_method="ACCRUAL")))
+        self.assertEqual(value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], coupon_amount_method="ACCRUAL")))["remaining_cash_flows"], 8)
 
     def test_settlement_and_flow_bound(self):
         with self.assertRaises(BondError): value(dict(SAMPLE, settlement_date="2030-01-15"))

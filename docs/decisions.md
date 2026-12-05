@@ -11,3 +11,15 @@ QuantLib 1.44 verifies the regular sample with a semiannual unadjusted schedule 
 Before documenting the February 30/360 case, QuantLib's `Thirty360(USA).yearFraction(28 February 2026, 31 August 2026)` returned **0.5**. The Phase 4 table in `SPEC.md` gives **0.508333333333** for its explicitly non-EOM variant. This is a convention difference to resolve when implementing 30/360; the Phase 3 engine does not support 30/360. The test records QuantLib's actual result and makes no claim that the two rules are equivalent.
 
 The Decimal pricer is independent of the engine's implementation but follows formulas chosen by the same author. Agreement with it is partial evidence; QuantLib adds an external check for the matched sample conventions.
+
+## Phase 4: day-count conventions
+
+The engine follows the explicit US 30/360 rules in `SPEC.md`, including its `end_of_month` switch. For 28 February to 31 August 2026, this produces 0.508333333333 without EOM and 0.5 with EOM; QuantLib's `Thirty360(USA)` returns 0.5. We retain the specified rule and limit direct QuantLib price comparisons to the regular sample dates, where the conventions agree.
+
+For each supported day count, a QuantLib 1.44 bond with an unadjusted semiannual schedule verifies the sample's `ACCRUAL` coupons and `DAY_COUNT` yield-basis clean price and accrued interest. `ActualActual(ISMA, schedule)` supplies the ICMA reference schedule. The independent checks are limited to regular periods; stub and calendar behavior comes in later phases.
+
+## Phase 5: settlement and calendars
+
+Settlement on a weekend or listed holiday is allowed if it is otherwise in the instrument's date interval. Settlement itself is not adjusted. Entitlement follows the contractual coupon date; a buyer-owned coupon whose adjusted payment date is on or before settlement is rejected as `INVALID_SETTLEMENT`. This keeps the rule deterministic without assuming a market-specific settlement calendar.
+
+The Phase 5 boundary dates were checked: 2026-05-30 and 2026-08-01 are Saturdays; 2028-01-15 is Saturday, 2028-01-14 is Friday, and 2028-01-16 is Sunday. Thus the following-adjustment case with settlement on 2028-01-16 is intentionally a non-business-day settlement, and the 2028-01-15 coupon belongs to the seller.

@@ -4,6 +4,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 from .errors import BondError
 from .models import Instrument, Request
+from .daycount import CONVENTIONS
+from .calendar import RULES, CALENDAR_IDS
 
 def _date(value: Any, field: str) -> date:
     try: return date.fromisoformat(value)
@@ -36,12 +38,13 @@ def parse_request(raw: dict) -> Request:
     required_i = {"instrument_id", "instrument_type", "currency", "face_value", "coupon_rate", "coupon_frequency", "issue_date", "maturity_date", "day_count_convention"}
     missing = required_i - set(inst_raw)
     if missing: raise BondError("INVALID_INSTRUMENT", f"Missing required field: {sorted(missing)[0]}", sorted(missing)[0])
-    unsupported = {"first_coupon_date", "penultimate_coupon_date", "holiday_calendar_id"} & set(inst_raw)
-    if unsupported: raise BondError("UNSUPPORTED_CONVENTION", f"Phase 1 does not support {sorted(unsupported)[0]}")
-    if inst_raw.get("coupon_amount_method", "PERIODIC") != "PERIODIC":
-        raise BondError("UNSUPPORTED_CONVENTION", "Phase 1 supports PERIODIC coupons only", "coupon_amount_method")
+    unsupported = {"first_coupon_date", "penultimate_coupon_date"} & set(inst_raw)
+    if unsupported: raise BondError("UNSUPPORTED_CONVENTION", f"Current engine does not support {sorted(unsupported)[0]}")
+    coupon_method = inst_raw.get("coupon_amount_method", "PERIODIC")
+    if coupon_method not in ("PERIODIC", "ACCRUAL"):
+        raise BondError("UNSUPPORTED_CONVENTION", "Unknown coupon amount method", "coupon_amount_method")
     typ = inst_raw.get("instrument_type", "FIXED_RATE")
-    if typ != "FIXED_RATE": raise BondError("UNSUPPORTED_INSTRUMENT", "Phase 1 supports FIXED_RATE only", "instrument_type")
+    if typ != "FIXED_RATE": raise BondError("UNSUPPORTED_INSTRUMENT", "Current engine supports FIXED_RATE only", "instrument_type")
     currency = inst_raw.get("currency", "INR")
     if not isinstance(currency, str) or len(currency) != 3 or not currency.isupper(): raise BondError("INVALID_INSTRUMENT", "Currency must be a three-letter code", "currency")
     ident = inst_raw.get("instrument_id")
@@ -55,11 +58,19 @@ def parse_request(raw: dict) -> Request:
     span_months = maturity_month - accrual_month
     if face <= 0 or redemption <= 0 or coupon < 0 or not issue <= accrual < maturity or span_months > 1200 or (span_months == 1200 and maturity.day > accrual.day):
         raise BondError("INVALID_INSTRUMENT", "Inconsistent instrument terms")
-    if inst_raw.get("day_count_convention") != "ACT_365_FIXED": raise BondError("UNSUPPORTED_CONVENTION", "Phase 1 supports ACT_365_FIXED only", "day_count_convention")
-    if inst_raw.get("business_day_convention", "UNADJUSTED") != "UNADJUSTED": raise BondError("UNSUPPORTED_CONVENTION", "Phase 1 supports UNADJUSTED only", "business_day_convention")
+    day_count = inst_raw.get("day_count_convention")
+    if not isinstance(day_count, str) or day_count not in CONVENTIONS: raise BondError("UNSUPPORTED_CONVENTION", "Unknown day-count convention", "day_count_convention")
+    business_day = inst_raw.get("business_day_convention", "UNADJUSTED")
+    if not isinstance(business_day, str) or business_day not in RULES:
+        raise BondError("UNSUPPORTED_CONVENTION", "Unknown business-day convention", "business_day_convention")
+    calendar_id = inst_raw.get("holiday_calendar_id")
+    if business_day != "UNADJUSTED" and calendar_id is None:
+        raise BondError("CALENDAR_ERROR", "Adjustment requires holiday_calendar_id", "holiday_calendar_id")
+    if calendar_id is not None and (not isinstance(calendar_id, str) or calendar_id not in CALENDAR_IDS):
+        raise BondError("CALENDAR_ERROR", "Unknown calendar", "holiday_calendar_id")
     eom = inst_raw.get("end_of_month", False)
     if type(eom) is not bool: raise BondError("INVALID_INSTRUMENT", "end_of_month must be boolean", "end_of_month")
-    inst = Instrument(ident, typ, currency, face, redemption, coupon, freq, issue, accrual, maturity, "ACT_365_FIXED", "UNADJUSTED", eom)
+    inst = Instrument(ident, typ, currency, face, redemption, coupon, freq, issue, accrual, maturity, day_count, business_day, eom, coupon_method, calendar_id)
     settlement = _date(raw.get("settlement_date"), "settlement_date")
     if not accrual <= settlement < maturity: raise BondError("INVALID_SETTLEMENT", "Settlement must be on or after accrual start and before maturity", "settlement_date")
     market = _object(raw.get("market"), "market"); _reject_unknown(market, {"snapshot_id", "currency", "yield", "price"}, "market")
@@ -67,10 +78,10 @@ def parse_request(raw: dict) -> Request:
     snapshot = market.get("snapshot_id")
     if not isinstance(snapshot, str) or not snapshot: raise BondError("INVALID_MARKET_DATA", "Snapshot ID must be non-empty", "market.snapshot_id")
     basis = raw.get("yield_basis", "PERIOD")
-    if basis != "PERIOD": raise BondError("UNSUPPORTED_CONVENTION", "Phase 1 supports PERIOD yield basis only", "yield_basis")
+    if basis not in ("PERIOD", "DAY_COUNT"): raise BondError("UNSUPPORTED_CONVENTION", "Unknown yield basis", "yield_basis")
     comp = raw.get("compounding_frequency", freq)
     if type(comp) is not int or comp not in (1, 2, 4, 12): raise BondError("INVALID_REQUEST", "compounding_frequency must be 1, 2, 4 or 12", "compounding_frequency")
-    if comp != freq: raise BondError("INVALID_REQUEST", "PERIOD basis requires coupon compounding frequency", "compounding_frequency")
+    if basis == "PERIOD" and comp != freq: raise BondError("INVALID_REQUEST", "PERIOD basis requires coupon compounding frequency", "compounding_frequency")
     if ("yield" in market) == ("price" in market): raise BondError("INVALID_MARKET_DATA", "Market must contain exactly one of yield or price", "market")
     trace = raw.get("trace", False)
     if type(trace) is not bool: raise BondError("INVALID_REQUEST", "trace must be boolean", "trace")
@@ -78,6 +89,7 @@ def parse_request(raw: dict) -> Request:
         ("redemption_amount", inst_raw),
         ("accrual_start_date", inst_raw),
         ("business_day_convention", inst_raw),
+        ("coupon_amount_method", inst_raw),
         ("yield_basis", raw),
         ("compounding_frequency", raw),
     ) if field not in source)

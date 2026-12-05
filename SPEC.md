@@ -124,6 +124,8 @@ A calendar is a versioned data file: id, version, weekend days, holidays and cov
 
 Adjustment changes **payment dates only**. Accrual boundaries and coupon amounts stay contractual.
 
+A settlement date within the instrument's permitted interval may be a non-business day. It is not adjusted or rejected solely for that reason. Coupon entitlement is determined by the contractual date; the payment-date conflict rule in §6 still applies.
+
 ## 5. Schedules
 
 1. The anchor is `penultimate_coupon_date` if given, otherwise `maturity_date`.
@@ -342,7 +344,7 @@ request → validation → domain objects → calendar + day count
 
 Variants: `DAY_COUNT` basis gives clean 101.6076792761; `ACCRUAL` coupons give clean 101.6545628554.
 
-These came from a standalone script implementing the formulas above, with duration and convexity checked by finite differences. The regular sample clean price, accrued interest, Macaulay and modified duration, and convexity have also been checked against QuantLib 1.44 with a matching `ActualActual(ISMA, schedule)` coupon convention. The `DAY_COUNT` and `ACCRUAL` variants have not yet been checked against QuantLib; see `docs/decisions.md` for the measured comparison and convention limits.
+These came from a standalone script implementing the formulas above, with duration and convexity checked by finite differences. The regular sample clean price, accrued interest, Macaulay and modified duration, and convexity have also been checked against QuantLib 1.44 with a matching `ActualActual(ISMA, schedule)` coupon convention. The `ACCRUAL`/`DAY_COUNT` sample has been checked against QuantLib for all six supported day counts. The `PERIODIC`/`DAY_COUNT` and `ACCRUAL`/`PERIOD` variants have not been directly checked against QuantLib; see `docs/decisions.md` for the comparison limits.
 
 **Tolerances**
 

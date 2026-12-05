@@ -4,9 +4,11 @@ from datetime import date, timedelta
 
 from hypothesis import given, seed, settings, strategies as st
 
-from bondengine.calendar import adjust, load_calendar
+from bondengine.calendar import adjust, validate_calendar
 from bondengine.errors import BondError
-from bondengine.service import value
+from bondengine.parsing import parse_request
+from bondengine.pricing import price
+from bondengine.service import load_calendar, value
 from tests.test_phase1 import SAMPLE
 
 
@@ -49,11 +51,47 @@ class Phase5Tests(unittest.TestCase):
         self.assertEqual(sample.version, "1.0.0")
         self.assertEqual(adjust(date(2026, 1, 26), "FOLLOWING", sample), date(2026, 1, 27))
         self.assertEqual(adjust(date(2026, 1, 26), "PRECEDING", sample), date(2026, 1, 23))
-        for day in (date(1899, 12, 31), date(2201, 1, 1)):
-            with self.subTest(day=day):
+        self.assertEqual(weekend.start, date.min)
+        self.assertEqual(weekend.end, date.max)
+        self.assertTrue(weekend.is_business_day(date(2201, 1, 1)))
+        self.assertEqual(adjust(date(2201, 1, 3), "FOLLOWING", weekend), date(2201, 1, 5))
+        in_memory = {"id": "WEEKENDS_ONLY", "version": "test", "coverage_start": "2201-01-01",
+                     "coverage_end": "2201-12-31", "weekend_days": [5, 6], "holidays": []}
+        self.assertEqual(validate_calendar("WEEKENDS_ONLY", in_memory).start, date(2201, 1, 1))
+
+    def test_weekends_calendar_prices_beyond_old_coverage(self):
+        request = copy.deepcopy(SAMPLE)
+        request["instrument"].update(issue_date="2200-01-15", maturity_date="2202-01-15",
+                                     business_day_convention="FOLLOWING",
+                                     holiday_calendar_id="WEEKENDS_ONLY")
+        request["settlement_date"] = "2200-01-15"
+        self.assertGreater(value(request)["dirty_price"], 0)
+
+    def test_pricing_rejects_mismatched_calendar(self):
+        request = copy.deepcopy(SAMPLE)
+        request["instrument"].update(business_day_convention="FOLLOWING",
+                                     holiday_calendar_id="WEEKENDS_ONLY")
+        parsed = parse_request(request)
+        for calendar in (None, load_calendar("SAMPLE_IN")):
+            with self.subTest(calendar=calendar):
                 with self.assertRaises(BondError) as caught:
-                    adjust(day, "FOLLOWING", weekend)
+                    price(parsed, calendar)
                 self.assertEqual(caught.exception.code, "CALENDAR_ERROR")
+        del request["instrument"]["holiday_calendar_id"]
+        with self.assertRaises(BondError) as caught:
+            price(parse_request(request), load_calendar("WEEKENDS_ONLY"))
+        self.assertEqual(caught.exception.code, "CALENDAR_ERROR")
+
+    def test_past_payments_need_no_calendar_coverage(self):
+        request = copy.deepcopy(SAMPLE)
+        request["instrument"].update(issue_date="2024-01-15", maturity_date="2026-01-15",
+                                     business_day_convention="FOLLOWING",
+                                     holiday_calendar_id="SAMPLE_IN")
+        request["settlement_date"] = "2025-07-15"
+        request["trace"] = True
+        result = value(request)
+        self.assertEqual(result["remaining_cash_flows"], 1)
+        self.assertEqual(result["pricing_trace"][0]["contractual_date"], "2026-01-15")
 
     def test_original_spec_sample_uses_contractual_yield_dates(self):
         adjusted = copy.deepcopy(SAMPLE)

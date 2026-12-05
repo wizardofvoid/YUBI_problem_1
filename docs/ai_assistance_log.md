@@ -10,3 +10,7 @@ AI assistance helped interpret the assignment and implement and review the Pytho
 | Output rounding and flat-request default reporting differed from the specified boundary behavior | Review comments and numeric examples | Corrected float-to-Decimal monetary quantization and recorded only defaults actually applied; regression tests cover both. |
 
 Phase 3 validation includes a standalone Decimal reference, fixed-seed property cases, QuantLib 1.44 comparison for the matching regular sample, and clean-container tests. The Decimal oracle was written under the same project interpretation, so it is partial independent evidence; QuantLib provides a separate implementation check for the measured sample.
+
+During Phase 6, the implementation-plan zero-coupon price was found to differ from both the direct Decimal formula and QuantLib 1.44. The plan value was corrected, and a regression test records the verified result.
+
+The Phase 5 PR review identified five calendar and test concerns. The calendar range, file-loading boundary, direct-pricing calendar identity, and past-payment coverage behavior were checked against the local code and corrected with regression tests. The yield round-trip test tolerance was tightened to the specification.

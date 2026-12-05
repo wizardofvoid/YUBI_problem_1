@@ -216,7 +216,7 @@ Also: the original SPEC section 3.3 request now runs with the same golden prices
 |---|---|
 | Short first: accrual 2026-03-01 | First coupon 30.055248618785 |
 | Long first: accrual 2025-11-01, first coupon 2026-07-15 | First coupon 56.304347826087 |
-| Zero: settle 2026-03-10, mature 2031-03-10, 7% semiannual | 70.8918813771 per 100 |
+| Zero: settle 2026-03-10, mature 2031-03-10, 7% semiannual | 70.8918813710 per 100 |
 | Off-grid first coupon | `INVALID_INSTRUMENT` |
 | Zero without compounding frequency | Error |
 

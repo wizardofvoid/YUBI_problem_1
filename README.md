@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements regular fixed-rate bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Stub schedules, zero-coupon bonds, and other later-phase features in `SPEC.md` remain planned work.
+This repository implements fixed-rate and zero-coupon bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Curve pricing, batch processing, and other later-phase features in `SPEC.md` remain planned work.
 
 ## One-command sample
 
@@ -18,7 +18,9 @@ Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --
 
 `data/samples/bond.json` → validate fields → generate regular unadjusted coupon dates → discount future cash flows at the supplied yield → emit clean price, dirty price, and accrued interest as JSON.
 
-The engine supports regular fixed-rate bonds with annual, semiannual, quarterly, or monthly coupons; six day-count conventions; periodic or accrual coupons; period or day-count yield basis; five business-day rules with versioned `WEEKENDS_ONLY` and illustrative `SAMPLE_IN` calendars; price-to-yield solving; duration, convexity, DV01; and independent demand scenarios. Unsupported inputs fail explicitly. Stubs, zero-coupon bonds, curve pricing, and batch processing remain unimplemented. The current solver uses Brent's method.
+The engine supports fixed-rate bonds with regular and stub coupon periods, zero-coupon bonds, end-of-month schedules, six day-count conventions, periodic or accrual coupons, period or day-count yield basis, five business-day rules with versioned `WEEKENDS_ONLY` and illustrative `SAMPLE_IN` calendars, price-to-yield solving, duration, convexity, DV01, and independent demand scenarios. Unsupported inputs fail explicitly. Curve pricing and batch processing remain unimplemented. The current solver uses Brent's method.
+
+For fixed-rate stubs, coupon amounts and accrued interest use reference periods anchored to the maturity or explicit penultimate coupon date. A zero-coupon bond has one redemption flow, no coupon or accrued interest, and requires an explicit compounding frequency.
 
 Calendar adjustment changes payment dates only. Accrual, coupon entitlement, and yield discounting use contractual dates. Weekend or holiday settlement is allowed; a buyer-owned coupon with adjusted payment on or before settlement is rejected. Adjusting a date outside a calendar's covered range returns `CALENDAR_ERROR`. `SAMPLE_IN` is illustrative and is not an official Indian holiday calendar.
 

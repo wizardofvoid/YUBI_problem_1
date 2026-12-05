@@ -1,8 +1,8 @@
 {
   "id": "WEEKENDS_ONLY",
-  "version": "1.0.0",
-  "coverage_start": "1900-01-01",
-  "coverage_end": "2200-12-31",
+  "version": "1.0.1",
+  "coverage_start": "0001-01-01",
+  "coverage_end": "9999-12-31",
   "weekend_days": [5, 6],
   "holidays": []
 }

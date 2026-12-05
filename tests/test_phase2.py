@@ -19,7 +19,7 @@ class Phase2Tests(unittest.TestCase):
         request = json.loads(json.dumps(SAMPLE)); request["market"] = {"snapshot_id": "MKT-001", "currency": "INR", "price": {"value_per_100": clean, "type": "CLEAN"}}
         result = value(request)
         self.assertAlmostEqual(result["yield_to_maturity"], 0.075, places=10)
-        self.assertEqual(result["solver"]["solver_method"], "BISECTION")
+        self.assertEqual(result["solver"]["solver_method"], "BRENT")
 
     def test_domain_rejection(self):
         request = json.loads(json.dumps(SAMPLE)); request["market"] = {"snapshot_id": "MKT-001", "currency": "INR", "price": {"value_per_100": 0.000000001, "type": "DIRTY"}}
@@ -41,6 +41,22 @@ class Phase2Tests(unittest.TestCase):
             _solve(100.0, [100.0], [0.0], 2)
         self.assertEqual(caught.exception.code, "INVALID_SETTLEMENT")
 
+    def test_one_year_yield_precision(self):
+        from bondengine.pricing import _solve
+        solved, _, residual = _solve(100 / 1.1, [100.0], [1.0], 1)
+        self.assertLess(abs(solved - 0.1), 1e-10)
+        self.assertLessEqual(abs(residual), 1e-9)
+
+    def test_underflowed_present_value_is_structured_error(self):
+        request = json.loads(json.dumps(SAMPLE))
+        request["instrument"].update(face_value=1e-20, redemption_amount=1e-20, coupon_rate=0, coupon_frequency=12,
+                                     issue_date="2025-01-15", maturity_date="2125-01-15")
+        request["settlement_date"] = "2025-01-15"
+        request["market"]["yield"] = 10.0
+        with self.assertRaises(BondError) as caught:
+            value(request)
+        self.assertEqual(caught.exception.code, "NUMERICAL_OVERFLOW")
+
     def test_demand(self):
         result = estimate({"reference_price": 100, "reference_quantity": 1000, "proposed_price": 102, "elasticity": 1.5})
         self.assertAlmostEqual(result["estimated_quantity"], 970.732885271249, places=9)
@@ -59,5 +75,9 @@ class Phase2Tests(unittest.TestCase):
         result = estimate({"reference_price": 1e300, "reference_quantity": 0, "proposed_price": 1e-300, "elasticity": 0})
         self.assertEqual(result["estimated_quantity"], 0)
         self.assertEqual(result["demand_change_percent"], 0)
+
+    def test_demand_revenue_is_rounded(self):
+        result = estimate({"reference_price": 1.234, "reference_quantity": 1, "proposed_price": 1.234, "elasticity": 0})
+        self.assertEqual(result["scenario_revenue"], 1.23)
 
 if __name__ == "__main__": unittest.main()

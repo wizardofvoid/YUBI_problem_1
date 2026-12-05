@@ -18,11 +18,9 @@ Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --
 
 `data/samples/bond.json` → validate fields → generate regular unadjusted coupon dates → discount future cash flows at the supplied yield → emit clean price, dirty price, and accrued interest as JSON.
 
-The engine supports regular fixed-rate bonds with annual, semiannual, quarterly, or monthly coupons; six day-count conventions; periodic or accrual coupons; period or day-count yield basis; five business-day rules with versioned `WEEKENDS_ONLY` and illustrative `SAMPLE_IN` calendars; price-to-yield solving; duration, convexity, DV01; and independent demand scenarios. Unsupported inputs fail explicitly. Stubs, zero-coupon bonds, curve pricing, and batch processing remain unimplemented. The current solver uses Brent's method.
+The engine supports regular fixed-rate bonds with annual, semiannual, quarterly, or monthly coupons; `PERIODIC` coupon accrual using `ACT_365_FIXED` as its day-count input; unadjusted dates; period-basis yields; price-to-yield solving; duration, convexity, DV01; and independent demand scenarios. Unsupported inputs fail explicitly. Stubs, other conventions, zero-coupon bonds, curve pricing, and batch processing remain unimplemented. The current solver uses Brent's method.
 
-Calendar adjustment changes payment dates only. Accrual, coupon entitlement, and yield discounting use contractual dates. Weekend or holiday settlement is allowed; a buyer-owned coupon with adjusted payment on or before settlement is rejected. Adjusting a date outside a calendar's covered range returns `CALENDAR_ERROR`. `SAMPLE_IN` is illustrative and is not an official Indian holiday calendar.
-
-For `PERIODIC` coupons, accrued interest is the periodic coupon multiplied by the elapsed fraction of the coupon period. With the sample's `ACT_365_FIXED` convention, that fraction is elapsed days divided by days in the period, giving accrued interest of 11.93. With `ACCRUAL` coupons, interest uses face value × annual rate × the selected day-count year fraction.
+For `PERIODIC` coupons, accrued interest is the periodic coupon multiplied by the elapsed fraction of the coupon period. With the sample's `ACT_365_FIXED` convention, that fraction is elapsed days divided by days in the period, giving accrued interest of 11.93.
 
 Valuation requests use the nested `instrument` and `market` objects shown in `data/samples/bond.json`. The original starter accepted a flat sample; callers using that shape must migrate to the nested format before using this engine. Flat valuation requests are rejected.
 

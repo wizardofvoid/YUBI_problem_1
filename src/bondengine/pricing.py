@@ -47,8 +47,8 @@ def _solve(target, amounts, exponents, m):
     log_target = math.log(target)
     def g(y): return _log_price(amounts, exponents, y, m) - log_target
     lo, hi = -0.5, 10.0; flo, fhi = g(lo), g(hi)
-    if flo == 0: return lo, 0, flo
-    if fhi == 0: return hi, 0, fhi
+    if abs(flo) <= 1e-9: return lo, 0, flo
+    if abs(fhi) <= 1e-9: return hi, 0, fhi
     if flo < 0 or fhi > 0: raise BondError("INVALID_YIELD_DOMAIN", "Price has no yield within the supported domain")
     a, b, c = lo, hi, lo
     fa, fb, fc = flo, fhi, flo

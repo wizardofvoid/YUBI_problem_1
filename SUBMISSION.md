@@ -15,7 +15,7 @@ The current engine handles regular fixed-rate bonds under six day-count conventi
 
 ## 3. User Interface Design
 
-A command-line demo emits JSON from the sample request. The Python service accepts individual valuation and yield-solving requests and supports demand scenarios. The benchmark command measures the in-process path; a batch interface remains planned.
+A command-line demo emits JSON from the sample request. `service.value` accepts individual bond valuation and yield-solving requests. Demand scenarios use the CLI `demand` command or `demand.estimate` directly. The benchmark command measures the in-process path; a batch interface remains planned.
 
 ## 4. System Architecture & Technical Approach
 

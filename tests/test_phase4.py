@@ -1,4 +1,5 @@
 import copy
+import random
 import unittest
 from datetime import date
 from datetime import timedelta
@@ -12,6 +13,25 @@ from tests.test_phase1 import SAMPLE
 
 
 class Phase4Tests(unittest.TestCase):
+    def test_icma_fast_fraction_matches_reference_period_sum(self):
+        grid = (date(2025, 1, 15), date(2025, 4, 15),
+                date(2025, 10, 15), date(2026, 1, 15))
+        generator = random.Random(20261205)
+        for _ in range(100):
+            offsets = sorted(generator.sample(range(366), 2))
+            start = grid[0] + timedelta(days=offsets[0])
+            end = grid[0] + timedelta(days=offsets[1])
+            expected = sum((min(end, right) - max(start, left)).days /
+                           (4 * (right - left).days)
+                           for left, right in zip(grid, grid[1:])
+                           if start < right and end > left)
+            self.assertAlmostEqual(year_fraction(start, end, "ACT_ACT_ICMA",
+                                                 grid=grid, frequency=4), expected, delta=1e-12)
+        long_grid = tuple(date(2025 + k // 12, 1 + k % 12, 15)
+                          for k in range(1201))
+        self.assertEqual(year_fraction(long_grid[0], long_grid[-1], "ACT_ACT_ICMA",
+                                       grid=long_grid, frequency=12), 100)
+
     @seed(20261205)
     @settings(max_examples=60, deadline=None)
     @given(days=st.integers(min_value=0, max_value=1825),

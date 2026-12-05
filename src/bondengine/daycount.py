@@ -1,8 +1,10 @@
 """Contractual year fractions for the supported bond conventions."""
 
 import calendar
+from bisect import bisect_left, bisect_right
 from datetime import date
 from collections.abc import Sequence
+from math import fsum
 
 from .errors import BondError
 
@@ -53,12 +55,16 @@ def year_fraction(a: date, b: date, convention: str, *,
             current = end
         return total
     if convention == "ACT_ACT_ICMA":
-        if grid is None or frequency not in (1, 2, 4, 12):
+        if grid is None or len(grid) < 2 or frequency not in (1, 2, 4, 12):
             raise BondError("INVALID_INSTRUMENT", "ICMA requires a reference grid and frequency")
         if a < grid[0] or b > grid[-1]:
             raise BondError("INVALID_INSTRUMENT", "ICMA interval is outside the reference grid")
-        return sum((min(b, right) - max(a, left)).days /
-                   (frequency * (right - left).days)
-                   for left, right in zip(grid, grid[1:])
-                   if a < right and b > left)
+        first = bisect_right(grid, a) - 1
+        last = bisect_left(grid, b) - 1
+        if first == last:
+            return days / (frequency * (grid[first + 1] - grid[first]).days)
+        # Complete reference periods contribute exactly 1/frequency each.
+        first_fraction = (grid[first + 1] - a).days / (frequency * (grid[first + 1] - grid[first]).days)
+        last_fraction = (b - grid[last]).days / (frequency * (grid[last + 1] - grid[last]).days)
+        return fsum((first_fraction, (last - first - 1) / frequency, last_fraction))
     raise BondError("UNSUPPORTED_CONVENTION", "Unknown day-count convention", "day_count_convention")

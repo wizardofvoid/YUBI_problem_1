@@ -4,6 +4,9 @@
 __pycache__
 *.pyc
 tmp
+.phase3-deps
+.hypothesis
+benchmarks/results
 README.md
 SPEC.md
 ARCHITECTURE.md

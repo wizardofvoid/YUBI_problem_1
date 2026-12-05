@@ -10,7 +10,7 @@ With Docker and GNU Make installed:
 make run
 ```
 
-This builds the pinned Python image and runs a deterministic JSON sample. `make test` runs the tests in the same image. The clean-container CI job checks the build and sample under a 180-second limit. `make benchmark` runs the local in-process baseline benchmark with your host Python.
+This builds the pinned Python image and runs a deterministic JSON sample. `make test` builds a separate test image with QuantLib 1.44 and Hypothesis, then runs the tests. The clean-container CI job checks the build and sample under a 180-second limit. `make benchmark` runs the local in-process baseline benchmark with your host Python and writes `benchmarks/results/phase3-baseline.json`.
 
 Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --rm yubi-bondengine`. For local Python 3.13 development, set `PYTHONPATH=src` and run `python -m bondengine demo`.
 
@@ -23,8 +23,11 @@ The engine supports regular fixed-rate bonds with annual, semiannual, quarterly,
 ## Repository layout
 
 - `src/bondengine/`: implementation and CLI entry point
-- `tests/`: numerical, validation, and independent Decimal reference tests
+- `tests/`: numerical, validation, fixed-seed property, independent Decimal, and QuantLib reference tests
+- `benchmarks/`: repeatable host baseline harness and measured result
 - `data/samples/`: deterministic sample input
 - `SUBMISSION.md`: submission draft to complete after implementation and measurement
 
-The runtime has no third-party packages. `requirements.lock` records that empty dependency set; the Docker base image is pinned by digest. These choices avoid a network package install during the build.
+The runtime has no third-party packages. `requirements.lock` records that empty dependency set; the Docker base image is pinned by digest. The test image uses `requirements-test.lock`, with exact versions of its third-party dependencies. The runtime build does not need a package download.
+
+The Phase 3 regular sample price, accrued interest, duration, and convexity match QuantLib under the explicitly matched coupon convention. The reference check does not cover the unimplemented convention variants. Baseline timings depend on the host; see `docs/decisions.md` for the comparison and its limits.

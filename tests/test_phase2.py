@@ -25,6 +25,21 @@ class Phase2Tests(unittest.TestCase):
         request = json.loads(json.dumps(SAMPLE)); request["market"] = {"snapshot_id": "MKT-001", "currency": "INR", "price": {"value_per_100": 0.000000001, "type": "DIRTY"}}
         with self.assertRaises(BondError): value(request)
 
+    def test_solver_accepts_prices_at_both_yield_bounds(self):
+        for boundary in (-0.5, 10.0):
+            target = _evaluate([100.0], [1.0], boundary, 1)[0]
+            with self.subTest(boundary=boundary):
+                solved, iterations, residual = _solve(target, [100.0], [1.0], 1)
+                self.assertEqual(solved, boundary)
+                self.assertEqual(iterations, 0)
+                self.assertLessEqual(abs(residual), 1e-9)
+        for outside in (-0.5001, 10.0001):
+            target = _evaluate([100.0], [1.0], outside, 1)[0]
+            with self.subTest(outside=outside):
+                with self.assertRaises(BondError) as caught:
+                    _solve(target, [100.0], [1.0], 1)
+                self.assertEqual(caught.exception.code, "INVALID_YIELD_DOMAIN")
+
     def test_solver_tiny_long_horizon_kernel(self):
         amounts, exponents, y, m = [1000.0], [200.0], 9.9, 12
         target = _evaluate(amounts, exponents, y, m)[0]

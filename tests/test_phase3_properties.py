@@ -53,11 +53,10 @@ class Phase3Properties(unittest.TestCase):
                 self.assertGreater(result["remaining_cash_flows"], 0)
                 self.assertLessEqual(result["remaining_cash_flows"], years * frequency)
                 schedule = _schedule(parse_request(request))
-                periods = list(zip(schedule, schedule[1:]))
-                self.assertEqual(schedule[0], date(2025, 1, 15))
-                self.assertEqual(schedule[-1], date.fromisoformat(instrument["maturity_date"]))
-                self.assertTrue(all(start < end for start, end in periods))
-                self.assertTrue(all(left[1] == right[0] for left, right in zip(periods, periods[1:])))
+                expected_dates = [date(2025 + k // frequency,
+                                       1 + (k % frequency) * (12 // frequency), 15)
+                                  for k in range(years * frequency + 1)]
+                self.assertEqual(schedule, expected_dates)
                 traced = copy.deepcopy(request)
                 traced["trace"] = True
                 flows = value(traced)["pricing_trace"]

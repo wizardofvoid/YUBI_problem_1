@@ -4,7 +4,7 @@ from .errors import BondError
 from .parsing import parse_json
 from .service import value
 from .demand import estimate
-from .batch import iter_batch
+from .batch import bounded_file_rows, iter_batch
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="High precision bond engine")
@@ -17,8 +17,8 @@ def main() -> int:
             if not args.input: parser.error("batch requires --input")
             if args.workers < 1: parser.error("--workers must be positive")
             counts = {"success": 0, "errors": 0}
-            with args.input.open(encoding="utf-8") as lines:
-                for row, ok in iter_batch(lines, workers=args.workers):
+            with args.input.open("rb") as stream:
+                for row, ok in iter_batch(bounded_file_rows(stream), workers=args.workers):
                     print(row, flush=True)
                     counts["success" if ok else "errors"] += 1
             print(json.dumps(counts, sort_keys=True), file=sys.stderr)

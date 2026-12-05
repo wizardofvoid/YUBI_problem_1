@@ -1,0 +1,209 @@
+{
+  "environment": {
+    "logical_cores": 16,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+    "python": "3.13.12"
+  },
+  "inputs": {
+    "bond_sha256": "3f524784db0c4652ffcec55902eaa2122fb2cd37b8f30b1f1c4f8481414a2684",
+    "portfolio_sha256": "44cfdf25ae3ada93e724e4a44d4921ea45c728f8a1dc375d3bf99a493ac440d1"
+  },
+  "invocation": [
+    "C:\\Users\\saraf\\miniconda3\\python.exe",
+    "benchmarks/phase8_batch_benchmark.py"
+  ],
+  "output_hash_verified": true,
+  "repetitions": 4,
+  "runs": [
+    {
+      "measurements": {
+        "cached_repricing": {
+          "rows": 10000,
+          "rows_per_second": 6190.193446064523,
+          "seconds": 1.6154583999887109
+        },
+        "mixed_batch_1_workers": {
+          "errors": 3333,
+          "rows": 10000,
+          "rows_per_second": 7078.984477241425,
+          "seconds": 1.4126319999922998,
+          "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+          "success": 6667
+        },
+        "mixed_batch_4_workers": {
+          "errors": 3333,
+          "rows": 10000,
+          "rows_per_second": 8441.5469304172,
+          "seconds": 1.1846169999917038,
+          "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+          "success": 6667
+        },
+        "uncached_repricing": {
+          "rows": 10000,
+          "rows_per_second": 4542.846745001093,
+          "seconds": 2.2012628999655135
+        }
+      },
+      "price_order": [
+        "uncached_repricing",
+        "cached_repricing"
+      ],
+      "worker_order": [
+        1,
+        4
+      ]
+    },
+    {
+      "measurements": {
+        "cached_repricing": {
+          "rows": 10000,
+          "rows_per_second": 6575.723101080754,
+          "seconds": 1.5207452999893576
+        },
+        "mixed_batch_1_workers": {
+          "errors": 3333,
+          "rows": 10000,
+          "rows_per_second": 7328.283657224265,
+          "seconds": 1.3645760000217706,
+          "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+          "success": 6667
+        },
+        "mixed_batch_4_workers": {
+          "errors": 3333,
+          "rows": 10000,
+          "rows_per_second": 8465.208584987318,
+          "seconds": 1.1813058000407182,
+          "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+          "success": 6667
+        },
+        "uncached_repricing": {
+          "rows": 10000,
+          "rows_per_second": 4393.317167059683,
+          "seconds": 2.2761844000197016
+        }
+      },
+      "price_order": [
+        "cached_repricing",
+        "uncached_repricing"
+      ],
+      "worker_order": [
+        4,
+        1
+      ]
+    },
+    {
+      "measurements": {
+        "cached_repricing": {
+          "rows": 10000,
+          "rows_per_second": 6847.407643210386,
+          "seconds": 1.4604067000327632
+        },
+        "mixed_batch_1_workers": {
+          "errors": 3333,
+          "rows": 10000,
+          "rows_per_second": 7614.58619687086,
+          "seconds": 1.3132689999765716,
+          "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+          "success": 6667
+        },
+        "mixed_batch_4_workers": {
+          "errors": 3333,
+          "rows": 10000,
+          "rows_per_second": 7907.758214447943,
+          "seconds": 1.264580900024157,
+          "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+          "success": 6667
+        },
+        "uncached_repricing": {
+          "rows": 10000,
+          "rows_per_second": 4446.857408060124,
+          "seconds": 2.248779100016691
+        }
+      },
+      "price_order": [
+        "uncached_repricing",
+        "cached_repricing"
+      ],
+      "worker_order": [
+        1,
+        4
+      ]
+    },
+    {
+      "measurements": {
+        "cached_repricing": {
+          "rows": 10000,
+          "rows_per_second": 6436.501243873565,
+          "seconds": 1.5536391000496224
+        },
+        "mixed_batch_1_workers": {
+          "errors": 3333,
+          "rows": 10000,
+          "rows_per_second": 7526.457001913533,
+          "seconds": 1.3286463999538682,
+          "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+          "success": 6667
+        },
+        "mixed_batch_4_workers": {
+          "errors": 3333,
+          "rows": 10000,
+          "rows_per_second": 8480.641366958023,
+          "seconds": 1.1791561000281945,
+          "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+          "success": 6667
+        },
+        "uncached_repricing": {
+          "rows": 10000,
+          "rows_per_second": 4438.281939322421,
+          "seconds": 2.2531240999815054
+        }
+      },
+      "price_order": [
+        "cached_repricing",
+        "uncached_repricing"
+      ],
+      "worker_order": [
+        4,
+        1
+      ]
+    }
+  ],
+  "seed": 20261205,
+  "source": {
+    "git_dirty_paths": [
+      "M benchmarks/phase8_batch_benchmark.py",
+      " M src/bondengine/__main__.py",
+      " M src/bondengine/batch.py",
+      " M src/bondengine/cache.py",
+      " M src/bondengine/service.py",
+      " M tests/test_phase8_batch.py",
+      " M tests/test_phase8_cache.py"
+    ],
+    "git_head": "b971f94c6ca6c4013290636bc5bcc231e411f9df",
+    "sha256_src_and_benchmark": "bfe761e7b9869a12858f3b90265fcfb8e58ab78f2e1d179466757a8d66cb8511"
+  },
+  "warmup_iterations": 200,
+  "workloads": {
+    "cached_repricing": {
+      "median_rows_per_second": 6506.112172477159,
+      "median_seconds": 1.53719220001949,
+      "rows": 10000
+    },
+    "mixed_batch_1_workers": {
+      "median_rows_per_second": 7427.370329568899,
+      "median_seconds": 1.3466111999878194,
+      "rows": 10000
+    },
+    "mixed_batch_4_workers": {
+      "median_rows_per_second": 8453.37775770226,
+      "median_seconds": 1.182961400016211,
+      "rows": 10000
+    },
+    "uncached_repricing": {
+      "median_rows_per_second": 4442.569673691272,
+      "median_seconds": 2.250951599999098,
+      "rows": 10000
+    }
+  }
+}

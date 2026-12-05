@@ -25,5 +25,7 @@ def value(raw: dict, cache: ContractCache | None = DEFAULT_CACHE,
           calendars: dict[str, Calendar] | None = None) -> dict:
     request = parse_request(raw)
     calendar_id = request.instrument.holiday_calendar_id
+    if calendar_id and calendars is not None and calendar_id not in calendars:
+        calendars[calendar_id] = load_calendar(calendar_id)
     calendar = (calendars[calendar_id] if calendars is not None else load_calendar(calendar_id)) if calendar_id else None
     return price(request, calendar, cache)

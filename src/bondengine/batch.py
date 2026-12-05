@@ -9,10 +9,9 @@ from itertools import islice
 from multiprocessing import get_context
 
 from .cache import ContractCache
-from .calendar import CALENDAR_IDS
 from .errors import BondError
 from .parsing import parse_json
-from .service import load_calendar, value
+from .service import value
 
 
 MAX_ROW_BYTES = 1_000_000
@@ -23,14 +22,19 @@ _worker_calendars = None
 def _init_worker():
     global _worker_cache, _worker_calendars
     _worker_cache = ContractCache()
-    _worker_calendars = {name: load_calendar(name) for name in sorted(CALENDAR_IDS)}
+    _worker_calendars = {}
 
 
 def _process_record(record, cache, calendars):
     number, line = record
     try:
-        if line is None or len(line.encode("utf-8")) > MAX_ROW_BYTES:
+        if line is None or len(line if isinstance(line, bytes) else line.encode("utf-8")) > MAX_ROW_BYTES:
             raise BondError("INVALID_REQUEST", "Batch row exceeds size limit")
+        if isinstance(line, bytes):
+            try:
+                line = line.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise BondError("INVALID_REQUEST", "Batch row is not valid UTF-8") from exc
         result = {"line": number, "ok": True,
                   "result": value(parse_json(line), cache=cache, calendars=calendars)}
         encoded = json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -56,7 +60,20 @@ def _chunks(records, size):
 
 def _bounded_records(lines):
     for number, line in enumerate(lines, 1):
-        yield number, line if len(line) <= MAX_ROW_BYTES else None
+        yield number, line if line is not None and len(line) <= MAX_ROW_BYTES else None
+
+
+def bounded_file_rows(stream):
+    """Read physical lines without allocating more than one bounded fragment."""
+    while fragment := stream.readline(MAX_ROW_BYTES + 1):
+        if len(fragment) > MAX_ROW_BYTES:
+            if not fragment.endswith(b"\n"):
+                while remainder := stream.readline(MAX_ROW_BYTES + 1):
+                    if remainder.endswith(b"\n"):
+                        break
+            yield None
+        else:
+            yield fragment
 
 
 def iter_batch(lines, workers: int = 1, chunk_size: int = 200):
@@ -64,7 +81,7 @@ def iter_batch(lines, workers: int = 1, chunk_size: int = 200):
         raise ValueError("workers and chunk_size must be positive integers")
     if workers == 1:
         cache = ContractCache()
-        calendars = {name: load_calendar(name) for name in sorted(CALENDAR_IDS)}
+        calendars = {}
         for record in _bounded_records(lines):
             yield _process_record(record, cache, calendars)
         return

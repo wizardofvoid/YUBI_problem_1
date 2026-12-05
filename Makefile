@@ -1,4 +1,4 @@
-.PHONY: run test benchmark
+.PHONY: run test benchmark wordcount
 
 run:
 	docker build -t yubi-bondengine .
@@ -13,3 +13,6 @@ benchmark:
 	python benchmarks/phase8_batch_benchmark.py
 	python benchmarks/phase9_benchmark.py
 	python benchmarks/phase9_scale_benchmark.py
+
+wordcount:
+	python scripts/check_submission_wordcount.py

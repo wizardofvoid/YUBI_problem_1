@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements fixed-rate and zero-coupon bond pricing from yields or discount curves, price-to-yield solving, risk measures for yield pricing, streaming batch valuation, and a separate demand elasticity scenario. Later-phase verification work in `SPEC.md` remains planned.
+This repository implements fixed-rate and zero-coupon bond pricing from yields or discount curves, price-to-yield solving, risk measures for yield pricing, streaming batch valuation, and a separate demand elasticity scenario.
 
 ## One-command sample
 
@@ -10,7 +10,7 @@ With Docker and GNU Make installed:
 make run
 ```
 
-This builds the pinned Python image and runs a deterministic JSON sample. `make test` builds a separate test image with QuantLib 1.44 and Hypothesis, then runs the tests. The clean-container CI job checks the build and sample under a 180-second limit. `make benchmark` runs current kernel, cache, and mixed batch measurements with your host Python. Results go under `benchmarks/results/`; the saved Phase 3 baseline is retained.
+This builds the pinned Python image and runs deterministic yield and curve samples. `make test` builds a separate test image with QuantLib 1.44 and Hypothesis, then runs the tests. The clean-container CI job checks the build and sample under a 180-second limit. `make benchmark` runs the kernel, cache, solver, and mixed batch workloads with host Python 3.13 and writes results under `benchmarks/results/`. `make wordcount` checks the submission report.
 
 Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --rm yubi-bondengine`. For local Python 3.13 development, set `PYTHONPATH=src` and run `python -m bondengine demo`.
 
@@ -36,6 +36,10 @@ For `PERIODIC` coupons, accrued interest is the periodic coupon multiplied by th
 
 Valuation requests use the nested `instrument` and `market` objects shown in `data/samples/bond.json`. The original starter accepted a flat sample; callers using that shape must migrate to the nested format before using this engine. Flat valuation requests are rejected.
 
+## Limits
+
+Supported instruments are fixed-rate and zero-coupon bonds. Floating-rate, callable, amortising, inflation-linked, and credit-sensitive instruments are outside the implemented scope. Curve pricing has no curve-based risk measures or extrapolation. `SAMPLE_IN` is an illustrative calendar, not an official holiday source. The batch format uses LF or CRLF records; a bare CR is not a delimiter. The saved 10-year warm repricing run missed its 10,000/s target, and the benchmarks are host-specific measurements rather than service-level guarantees.
+
 ## Repository layout
 
 - `src/bondengine/`: implementation and CLI entry point
@@ -43,7 +47,7 @@ Valuation requests use the nested `instrument` and `market` objects shown in `da
 - `benchmarks/`: repeatable host baseline harness and measured result
 - `data/samples/`: deterministic sample input
 - `data/calendars/`: versioned calendar data with explicit coverage
-- `SUBMISSION.md`: submission draft to complete after implementation and measurement
+- `SUBMISSION.md`: technical report and submission header
 
 The runtime has no third-party packages. `requirements.lock` records that empty dependency set; the Docker base image is pinned by digest. The test image uses `requirements-test.lock`, with exact versions of its third-party dependencies. The runtime build does not need a package download.
 

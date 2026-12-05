@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements fixed-rate and zero-coupon bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Curve pricing, batch processing, and other later-phase features in `SPEC.md` remain planned work.
+This repository implements fixed-rate and zero-coupon bond pricing from yields or discount curves, price-to-yield solving, risk measures for yield pricing, and a separate demand elasticity scenario. Batch processing and other later-phase features in `SPEC.md` remain planned work.
 
 ## One-command sample
 
@@ -16,9 +16,11 @@ Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --
 
 ## Current execution flow
 
-`data/samples/bond.json` → validate fields → generate regular unadjusted coupon dates → discount future cash flows at the supplied yield → emit clean price, dirty price, and accrued interest as JSON.
+The demo values `data/samples/bond.json` from a yield and `data/samples/curve.json` from a discount curve, then shows a rejected request. Both pricing paths build contractual cash flows and emit clean price, dirty price, and accrued interest as JSON.
 
-The engine supports fixed-rate bonds with regular and stub coupon periods, zero-coupon bonds, end-of-month schedules, six day-count conventions, periodic or accrual coupons, period or day-count yield basis, five business-day rules with versioned `WEEKENDS_ONLY` and illustrative `SAMPLE_IN` calendars, price-to-yield solving, duration, convexity, DV01, and independent demand scenarios. Unsupported inputs fail explicitly. Curve pricing and batch processing remain unimplemented. The current solver uses Brent's method.
+The engine supports fixed-rate bonds with regular and stub coupon periods, zero-coupon bonds, end-of-month schedules, six day-count conventions, periodic or accrual coupons, period or day-count yield basis, five business-day rules with versioned `WEEKENDS_ONLY` and illustrative `SAMPLE_IN` calendars, yield and curve pricing, price-to-yield solving, duration, convexity, DV01, and independent demand scenarios. Unsupported inputs fail explicitly. Batch processing remains unimplemented. The yield solver uses Brent's method.
+
+A curve quote uses `market.discount_curve` with `curve_date` and increasing `nodes`, each containing `date` and positive `discount_factor`. For example, `data/samples/curve.json` supplies a 0.93 factor one year after the curve date. The engine interpolates log factors by ACT/365F time and discounts adjusted payment dates relative to settlement. It does not extrapolate. Curve results return `null` for yield and risk fields; fixed-rate curve requests omit yield basis and compounding frequency, while zero-coupon curve requests still require compounding frequency to form the reference grid.
 
 For fixed-rate stubs, coupon amounts and accrued interest use reference periods anchored to the maturity or explicit penultimate coupon date. A zero-coupon bond has one redemption flow, no coupon or accrued interest, and requires an explicit compounding frequency.
 

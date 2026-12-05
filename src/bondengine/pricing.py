@@ -7,6 +7,7 @@ from .errors import BondError
 from .models import Request
 from .daycount import year_fraction
 from .calendar import Calendar, adjust
+from .curve_pricing import evaluate_curve
 
 def add_months(anchor: date, months: int, eom: bool = False) -> date:
     index = anchor.year * 12 + anchor.month - 1 + months
@@ -168,41 +169,97 @@ def price(req: Request, calendar: Calendar | None = None) -> dict:
         principal = i.redemption_amount if d == i.maturity_date else 0.0
         flows.append((start, d, payment, coupon, principal))
     if not flows: raise BondError("INVALID_SETTLEMENT", "No buyer-owned cash flows remain")
-    if req.yield_basis == "DAY_COUNT":
-        exponents = [req.compounding_frequency * alpha(s, d) for _, d, _, _, _ in flows]
-    else:
-        settlement_tau = tau(s)
-        exponents = [tau(d) - settlement_tau for _, d, _, _, _ in flows]
-    if any(w < 0 for w in exponents) or any(b < a for a, b in zip(exponents, exponents[1:])):
-        raise BondError("INVALID_INSTRUMENT", "Discount times must be nonnegative and ordered")
     amounts = [coupon + principal for _, _, _, coupon, principal in flows]
-    if not all(math.isfinite(v) for v in (*amounts, accrued, *exponents)):
-        raise BondError("NUMERICAL_OVERFLOW", "Cash flow or discount time overflowed")
-    target = req.market_value * i.face_value / 100
-    if req.market_kind == "price" and req.price_type == "CLEAN": target += accrued
-    if req.market_kind == "price": y, iterations, residual = _solve(target, amounts, exponents, req.compounding_frequency)
-    else: y = req.market_value; iterations = residual = None
-    dirty, pvs = _evaluate(amounts, exponents, y, req.compounding_frequency)
+    if not all(math.isfinite(v) for v in (*amounts, accrued)):
+        raise BondError("NUMERICAL_OVERFLOW", "Cash flow overflowed")
+    if req.market_kind == "curve":
+        if req.curve is None: raise BondError("INVALID_MARKET_DATA", "Missing discount curve")
+        dirty, discount_factors, pvs = evaluate_curve(
+            [(payment, amount) for (_, _, payment, _, _), amount in zip(flows, amounts)],
+            req.curve, s)
+        exponents = None
+        y = iterations = residual = None
+    else:
+        if req.yield_basis == "DAY_COUNT":
+            exponents = [req.compounding_frequency * alpha(s, d) for _, d, _, _, _ in flows]
+        else:
+            settlement_tau = tau(s)
+            exponents = [tau(d) - settlement_tau for _, d, _, _, _ in flows]
+        if (any(w < 0 for w in exponents)
+                or any(b < a for a, b in zip(exponents, exponents[1:]))):
+            raise BondError("INVALID_INSTRUMENT", "Discount times must be nonnegative and ordered")
+        if not all(math.isfinite(w) for w in exponents):
+            raise BondError("NUMERICAL_OVERFLOW", "Discount time overflowed")
+        target = req.market_value * i.face_value / 100
+        if req.market_kind == "price" and req.price_type == "CLEAN": target += accrued
+        if req.market_kind == "price":
+            y, iterations, residual = _solve(target, amounts, exponents, req.compounding_frequency)
+        else:
+            y = req.market_value
+            iterations = residual = None
+        dirty, pvs = _evaluate(amounts, exponents, y, req.compounding_frequency)
     if dirty <= 0 or not math.isfinite(dirty):
         raise BondError("NUMERICAL_OVERFLOW", "Present value is not representable")
     dirty_per_100 = dirty / i.face_value * 100; accrued_per_100 = accrued / i.face_value * 100; clean_per_100 = dirty_per_100 - accrued_per_100
-    m = req.compounding_frequency
-    macaulay = fsum((w / m) * pv for w, pv in zip(exponents, pvs)) / dirty
-    modified = macaulay / (1 + y / m)
-    convexity = fsum(pv * w * (w + 1) for w, pv in zip(exponents, pvs)) / (m*m*(1+y/m)**2*dirty)
-    dv01 = modified * dirty * 0.0001
-    values = (clean_per_100 * i.face_value / 100, dirty, accrued, clean_per_100, dirty_per_100, y, macaulay, modified, convexity, dv01, dv01 / i.face_value * 100)
-    if not all(math.isfinite(v) for v in values): raise BondError("NUMERICAL_OVERFLOW", "Pricing produced a non-finite result")
+    if req.market_kind == "curve":
+        macaulay = modified = convexity = dv01 = None
+    else:
+        m = req.compounding_frequency
+        macaulay = fsum((w / m) * pv for w, pv in zip(exponents, pvs)) / dirty
+        modified = macaulay / (1 + y / m)
+        convexity = fsum(pv * w * (w + 1) for w, pv in zip(exponents, pvs)) / (m*m*(1+y/m)**2*dirty)
+        dv01 = modified * dirty * 0.0001
+    values = (clean_per_100 * i.face_value / 100, dirty, accrued, clean_per_100,
+              dirty_per_100, y, macaulay, modified, convexity, dv01,
+              dv01 / i.face_value * 100 if dv01 is not None else None)
+    if not all(math.isfinite(v) for v in values if v is not None):
+        raise BondError("NUMERICAL_OVERFLOW", "Pricing produced a non-finite result")
     def rounded(v, places):
         with localcontext() as ctx:
             ctx.prec = 400
             quantum = Decimal(1).scaleb(-places)
             return float(Decimal(v).quantize(quantum, rounding=ROUND_HALF_EVEN))
-    result = {"instrument_id": i.instrument_id, "settlement_date": s.isoformat(), "market_snapshot_id": req.snapshot_id, "pricing_method": "YIELD", "clean_price": rounded(rounded(dirty, 2) - rounded(accrued, 2), 2), "dirty_price": rounded(dirty, 2), "accrued_interest": rounded(accrued, 2), "clean_price_per_100": rounded(clean_per_100, 10), "dirty_price_per_100": rounded(dirty_per_100, 10), "yield_to_maturity": rounded(y, 12), "macaulay_duration": rounded(macaulay, 10), "modified_duration": rounded(modified, 10), "convexity": rounded(convexity, 10), "dv01": rounded(dv01, 10), "dv01_per_100": rounded(dv01 / i.face_value * 100, 10), "remaining_cash_flows": len(flows), "conventions_used": {"day_count_convention": i.day_count_convention, "business_day_convention": i.business_day_convention, "coupon_amount_method": i.coupon_amount_method, "yield_basis": req.yield_basis, "compounding_frequency": req.compounding_frequency, "defaults_applied": list(req.defaults_applied)}}
+    def rounded_or_none(v, places):
+        return rounded(v, places) if v is not None else None
+    result = {
+        "instrument_id": i.instrument_id,
+        "settlement_date": s.isoformat(),
+        "market_snapshot_id": req.snapshot_id,
+        "pricing_method": "CURVE" if req.market_kind == "curve" else "YIELD",
+        "clean_price": rounded(rounded(dirty, 2) - rounded(accrued, 2), 2),
+        "dirty_price": rounded(dirty, 2),
+        "accrued_interest": rounded(accrued, 2),
+        "clean_price_per_100": rounded(clean_per_100, 10),
+        "dirty_price_per_100": rounded(dirty_per_100, 10),
+        "yield_to_maturity": rounded_or_none(y, 12),
+        "macaulay_duration": rounded_or_none(macaulay, 10),
+        "modified_duration": rounded_or_none(modified, 10),
+        "convexity": rounded_or_none(convexity, 10),
+        "dv01": rounded_or_none(dv01, 10),
+        "dv01_per_100": rounded_or_none(dv01 / i.face_value * 100 if dv01 is not None else None, 10),
+        "remaining_cash_flows": len(flows),
+        "conventions_used": {
+            "day_count_convention": i.day_count_convention,
+            "business_day_convention": i.business_day_convention,
+            "coupon_amount_method": i.coupon_amount_method,
+            "yield_basis": req.yield_basis,
+            "compounding_frequency": req.compounding_frequency,
+            "defaults_applied": list(req.defaults_applied),
+        },
+    }
     if calendar is not None:
         result["conventions_used"].update({"calendar_id": calendar.id,
                                            "calendar_version": calendar.version,
                                            "calendar_digest": calendar.digest})
     if req.market_kind == "price": result["solver"] = {"yield": y, "iterations": iterations, "residual": residual, "solver_method": "BRENT"}
-    if req.trace: result["pricing_trace"] = [{"accrual_start": start.isoformat(), "accrual_end": d.isoformat(), "contractual_date": d.isoformat(), "payment_date": payment.isoformat(), "coupon_amount": coupon, "principal_amount": principal, "amount": coupon + principal, "discount_time": w, "present_value": pv} for (start, d, payment, coupon, principal), w, pv in zip(flows, exponents, pvs)]
+    if req.trace:
+        result["pricing_trace"] = [
+            {"accrual_start": start.isoformat(), "accrual_end": d.isoformat(),
+             "contractual_date": d.isoformat(), "payment_date": payment.isoformat(),
+             "coupon_amount": coupon, "principal_amount": principal,
+             "amount": coupon + principal,
+             "discount_factor" if req.market_kind == "curve" else "discount_time": discount,
+             "present_value": pv}
+            for (start, d, payment, coupon, principal), discount, pv in zip(
+                flows, discount_factors if req.market_kind == "curve" else exponents, pvs)]
     return result

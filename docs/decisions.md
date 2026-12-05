@@ -33,3 +33,7 @@ The implementation plan's zero-coupon value was corrected from 70.8918813771 to 
 ## PR 9 calendar follow-up
 
 `WEEKENDS_ONLY` now covers Python's complete representable date interval and uses version 1.0.1 because its data and digest changed. Calendar files are read only in `service`; the calendar module validates in-memory data and adjusts dates. Direct pricing requires the supplied calendar ID to match the request, and only buyer-owned payments require calendar coverage. The yield round-trip regression uses the specification's 1e-10 tolerance.
+
+## Phase 7: curve pricing
+
+Curve nodes accept `{date, discount_factor}` objects; two-element `[date, discount_factor]` arrays are also accepted. Dates must increase from the curve date, and factors must be finite and positive. The curve is anchored at factor 1 on its curve date. Linear interpolation in log factors produces positive interpolated factors and corresponds to a constant forward rate between nodes. Pricing uses each adjusted payment date and divides its curve factor by the settlement factor. Dates beyond the last node are rejected. Curve output has null yield and risk fields; the trace reports the settlement-relative discount factor.

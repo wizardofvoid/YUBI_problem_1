@@ -19,11 +19,14 @@ def main() -> int:
             path = args.input or Path(__file__).resolve().parents[2] / "data" / "samples" / "bond.json"
             raw = parse_json(path.read_text(encoding="utf-8"))
             success = value(raw)
+            curve_path = Path(__file__).resolve().parents[2] / "data" / "samples" / "curve.json"
+            curve_success = value(parse_json(curve_path.read_text(encoding="utf-8")))
             rejected = dict(raw, instrument=dict(raw["instrument"], day_count_convention="ACT/ACT"))
             try:
                 value(rejected)
             except BondError as exc:
                 print(json.dumps(success, sort_keys=True, separators=(",", ":"), allow_nan=False))
+                print(json.dumps(curve_success, sort_keys=True, separators=(",", ":"), allow_nan=False))
                 print(json.dumps({"ok": False, "error": exc.as_dict()}, sort_keys=True, separators=(",", ":")))
             return 0
         else:

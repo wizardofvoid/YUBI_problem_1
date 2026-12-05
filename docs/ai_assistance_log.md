@@ -14,3 +14,5 @@ Phase 3 validation includes a standalone Decimal reference, fixed-seed property 
 During Phase 6, the implementation-plan zero-coupon price was found to differ from both the direct Decimal formula and QuantLib 1.44. The plan value was corrected, and a regression test records the verified result.
 
 The Phase 5 PR review identified five calendar and test concerns. The calendar range, file-loading boundary, direct-pricing calendar identity, and past-payment coverage behavior were checked against the local code and corrected with regression tests. The yield round-trip test tolerance was tightened to the specification.
+
+Phase 7 curve pricing was implemented with help drafting the parser, interpolation, result mapping, demo, and regression cases. The interpolation golden was checked against the plan's 0.964077510866 value; settlement normalization, adjusted dates, factors above one, and invalid curve inputs have tests.

@@ -10,19 +10,31 @@ class Phase1Tests(unittest.TestCase):
     def test_golden_sample(self):
         r = value(SAMPLE)
         self.assertAlmostEqual(r["dirty_price_per_100"], 102.8238519870, places=9)
-        self.assertAlmostEqual(r["accrued_interest"] / 10, 1.1933701657, places=9)
+        self.assertEqual(r["accrued_interest"], 11.93)
         self.assertAlmostEqual(r["clean_price_per_100"], 101.6304818213, places=9)
         self.assertEqual(r["remaining_cash_flows"], 8)
 
     def test_deterministic_and_reconciled(self):
         a, b = value(SAMPLE), value(json.loads(json.dumps(SAMPLE)))
         self.assertEqual(a, b)
-        self.assertAlmostEqual(a["dirty_price_per_100"], a["clean_price_per_100"] + a["accrued_interest"] / 10, places=12)
+        self.assertEqual(a["dirty_price"], a["clean_price"] + a["accrued_interest"])
 
     def test_rejects_unknown_and_unsupported(self):
         with self.assertRaises(BondError): value(dict(SAMPLE, typo=True))
         with self.assertRaises(BondError): value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], day_count_convention="ACT_ACT_ISDA")))
         with self.assertRaises(BondError): value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], instrument_type="ZERO_COUPON")))
+        with self.assertRaises(BondError): value({"instrument_id": "T", "face_value": 1000, "coupon_rate": 0.08, "coupon_frequency": 2, "issue_date": "2025-01-15", "maturity_date": "2030-01-15", "day_count_convention": "ACT_365_FIXED", "settlement_date": "2026-03-10", "yield": 0.075, "redemption_amount": 1100})
+        with self.assertRaises(BondError): value(dict(SAMPLE, trace="false"))
+        with self.assertRaises(BondError): value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], end_of_month="false")))
+
+    def test_defaults_report_only_omitted_fields(self):
+        explicit = json.loads(json.dumps(SAMPLE))
+        explicit["instrument"]["redemption_amount"] = 1000
+        explicit["instrument"]["accrual_start_date"] = "2025-01-15"
+        explicit["instrument"]["business_day_convention"] = "UNADJUSTED"
+        explicit["yield_basis"] = "PERIOD"
+        explicit["compounding_frequency"] = 2
+        self.assertNotIn("redemption_amount", value(explicit)["conventions_used"]["defaults_applied"])
         periodic = dict(SAMPLE, instrument=dict(SAMPLE["instrument"], coupon_amount_method="PERIODIC"))
         self.assertEqual(value(periodic)["remaining_cash_flows"], 8)
         with self.assertRaises(BondError): value(dict(SAMPLE, instrument=dict(SAMPLE["instrument"], coupon_amount_method="ACCRUAL")))

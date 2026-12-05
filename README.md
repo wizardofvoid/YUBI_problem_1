@@ -22,6 +22,8 @@ The engine supports fixed-rate bonds with regular and stub coupon periods, zero-
 
 Run `python -m bondengine batch --input data/samples/portfolio.jsonl --workers 4` for an ordered batch. Each output line contains its input line number and either a result or an error. A bad row does not stop later rows; an unexpected worker failure exits with code 1. Workers use spawned processes and a bounded queue of at most twice the worker count in chunks. The default is one in-process worker. Repeated contracts use a bounded per-process cache keyed by all instrument terms, reference frequency, and calendar digest.
 
+Batch files use LF-delimited JSON Lines. CRLF is normalized to LF before the 1,000,000-byte per-row limit; bare CR is not a row delimiter.
+
 Phase 9 evidence is in `docs/phase9_evidence.md`. Run `python tests/phase9_fuzz.py` for replayable black-box JSON checks and `python tests/phase9_mutations.py` to verify that five deliberate bugs fail existing tests. `make benchmark` includes the final focused benchmark; the saved run reports missed targets as well as met ones.
 
 A curve quote uses `market.discount_curve` with `curve_date` and increasing `nodes`, each containing `date` and positive `discount_factor`. For example, `data/samples/curve.json` supplies a 0.93 factor one year after the curve date. The engine interpolates log factors by ACT/365F time and discounts adjusted payment dates relative to settlement. It does not extrapolate. Curve results return `null` for yield and risk fields; fixed-rate curve requests omit yield basis and compounding frequency, while zero-coupon curve requests still require compounding frequency to form the reference grid.

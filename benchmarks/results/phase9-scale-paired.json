@@ -1,0 +1,178 @@
+{
+  "environment": {
+    "logical_cores": 16,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+    "python": "3.13.12"
+  },
+  "repetitions": 2,
+  "seed": 20261205,
+  "workers": [
+    1,
+    4
+  ],
+  "workloads": {
+    "1000": {
+      "errors": 333,
+      "median_seconds": {
+        "1": 0.17402569999103434,
+        "4": 1.1346569499874022
+      },
+      "runs": [
+        {
+          "measurements": {
+            "1": {
+              "errors": 333,
+              "rows_per_second": 5605.934217227886,
+              "seconds": 0.17838240001583472,
+              "sha256": "fbe8e07aefe8458ddd0ecfc8cfbbb66dadc7fa957c87bcc91eab1799bc71666d",
+              "successes": 667
+            },
+            "4": {
+              "errors": 333,
+              "rows_per_second": 848.5632763132713,
+              "seconds": 1.1784624999854714,
+              "sha256": "fbe8e07aefe8458ddd0ecfc8cfbbb66dadc7fa957c87bcc91eab1799bc71666d",
+              "successes": 667
+            }
+          },
+          "order": [
+            1,
+            4
+          ]
+        },
+        {
+          "measurements": {
+            "1": {
+              "errors": 333,
+              "rows_per_second": 5893.82857327509,
+              "seconds": 0.16966899996623397,
+              "sha256": "fbe8e07aefe8458ddd0ecfc8cfbbb66dadc7fa957c87bcc91eab1799bc71666d",
+              "successes": 667
+            },
+            "4": {
+              "errors": 333,
+              "rows_per_second": 916.7151456282484,
+              "seconds": 1.090851399989333,
+              "sha256": "fbe8e07aefe8458ddd0ecfc8cfbbb66dadc7fa957c87bcc91eab1799bc71666d",
+              "successes": 667
+            }
+          },
+          "order": [
+            4,
+            1
+          ]
+        }
+      ],
+      "successes": 667
+    },
+    "10000": {
+      "errors": 3333,
+      "median_seconds": {
+        "1": 1.6758550999802537,
+        "4": 1.7234232500195503
+      },
+      "runs": [
+        {
+          "measurements": {
+            "1": {
+              "errors": 3333,
+              "rows_per_second": 5717.269475639959,
+              "seconds": 1.7490866999723949,
+              "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+              "successes": 6667
+            },
+            "4": {
+              "errors": 3333,
+              "rows_per_second": 5339.860493978308,
+              "seconds": 1.872708100010641,
+              "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+              "successes": 6667
+            }
+          },
+          "order": [
+            1,
+            4
+          ]
+        },
+        {
+          "measurements": {
+            "1": {
+              "errors": 3333,
+              "rows_per_second": 6239.768729258104,
+              "seconds": 1.6026234999881126,
+              "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+              "successes": 6667
+            },
+            "4": {
+              "errors": 3333,
+              "rows_per_second": 6352.681568418129,
+              "seconds": 1.5741384000284597,
+              "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+              "successes": 6667
+            }
+          },
+          "order": [
+            4,
+            1
+          ]
+        }
+      ],
+      "successes": 6667
+    },
+    "100000": {
+      "errors": 33333,
+      "median_seconds": {
+        "1": 16.617871299997205,
+        "4": 8.771708300017053
+      },
+      "runs": [
+        {
+          "measurements": {
+            "1": {
+              "errors": 33333,
+              "rows_per_second": 5781.1957543278,
+              "seconds": 17.297459599969443,
+              "sha256": "fd1aa3127ae9da762985b697a8e94910d9f14d7cde29732a750a4459ca15e878",
+              "successes": 66667
+            },
+            "4": {
+              "errors": 33333,
+              "rows_per_second": 11296.977775989211,
+              "seconds": 8.851925000024494,
+              "sha256": "fd1aa3127ae9da762985b697a8e94910d9f14d7cde29732a750a4459ca15e878",
+              "successes": 66667
+            }
+          },
+          "order": [
+            1,
+            4
+          ]
+        },
+        {
+          "measurements": {
+            "1": {
+              "errors": 33333,
+              "rows_per_second": 6274.201556079996,
+              "seconds": 15.938283000024967,
+              "sha256": "fd1aa3127ae9da762985b697a8e94910d9f14d7cde29732a750a4459ca15e878",
+              "successes": 66667
+            },
+            "4": {
+              "errors": 33333,
+              "rows_per_second": 11505.504992939233,
+              "seconds": 8.691491600009613,
+              "sha256": "fd1aa3127ae9da762985b697a8e94910d9f14d7cde29732a750a4459ca15e878",
+              "successes": 66667
+            }
+          },
+          "order": [
+            4,
+            1
+          ]
+        }
+      ],
+      "successes": 66667
+    }
+  }
+}

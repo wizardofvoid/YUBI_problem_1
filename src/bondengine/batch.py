@@ -64,16 +64,17 @@ def _bounded_records(lines):
 
 
 def bounded_file_rows(stream):
-    """Read physical lines without allocating more than one bounded fragment."""
-    while fragment := stream.readline(MAX_ROW_BYTES + 1):
-        if len(fragment) > MAX_ROW_BYTES:
+    """Read LF-delimited rows, normalizing CRLF within a bounded read."""
+    while fragment := stream.readline(MAX_ROW_BYTES + 2):
+        line = fragment[:-2] + b"\n" if fragment.endswith(b"\r\n") else fragment
+        if len(line) > MAX_ROW_BYTES:
             if not fragment.endswith(b"\n"):
-                while remainder := stream.readline(MAX_ROW_BYTES + 1):
+                while remainder := stream.readline(MAX_ROW_BYTES + 2):
                     if remainder.endswith(b"\n"):
                         break
             yield None
         else:
-            yield fragment
+            yield line
 
 
 def iter_batch(lines, workers: int = 1, chunk_size: int = 200):

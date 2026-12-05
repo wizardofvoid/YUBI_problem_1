@@ -3,7 +3,7 @@
     "hit_rate": 0.9998214285714285,
     "hits": 11198,
     "misses": 2,
-    "peak_traced_bytes_1000_reprices": 6545
+    "peak_traced_bytes_1000_reprices": 7873
   },
   "environment": {
     "logical_cores": 16,
@@ -25,27 +25,27 @@
   "workloads": {
     "cold_uncached": {
       "operations": 10000,
-      "p50_ms": 0.3838,
-      "p95_ms": 0.5929,
-      "p99_ms": 0.7863,
-      "per_second": 2442.7348448977286,
-      "seconds": 4.093772199994419
+      "p50_ms": 0.3797,
+      "p95_ms": 0.5885,
+      "p99_ms": 1.071,
+      "per_second": 2438.8070390227053,
+      "seconds": 4.100365399965085
     },
     "warm_repricing_10y": {
       "operations": 10000,
-      "p50_ms": 0.1908,
-      "p95_ms": 0.2443,
-      "p99_ms": 0.3148,
-      "per_second": 5127.939264365053,
-      "seconds": 1.9501010999665596
+      "p50_ms": 0.1999,
+      "p95_ms": 0.2492,
+      "p99_ms": 0.2893,
+      "per_second": 4883.096949995473,
+      "seconds": 2.0478806999744847
     },
     "yield_solving": {
       "operations": 1000,
-      "p50_ms": 0.2388,
-      "p95_ms": 0.2915,
-      "p99_ms": 0.3255,
-      "per_second": 4025.5461161588805,
-      "seconds": 0.24841349996859208
+      "p50_ms": 0.2438,
+      "p95_ms": 0.324,
+      "p99_ms": 0.3755,
+      "per_second": 3951.845966069792,
+      "seconds": 0.2530463000293821
     }
   }
 }

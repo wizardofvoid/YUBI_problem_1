@@ -15,9 +15,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from bondengine.cache import ContractCache
 from bondengine.service import value
+from evidence import provenance, write_audit
+
+SAMPLES = {}
 
 
-def measure(operation, count, warmup=100):
+def measure(operation, count, name, warmup=100):
     for _ in range(warmup):
         operation()
     samples = []
@@ -28,6 +31,7 @@ def measure(operation, count, warmup=100):
         samples.append((time.perf_counter_ns() - before) / 1e6)
     seconds = time.perf_counter() - started
     samples.sort()
+    SAMPLES[name] = samples
     return {"operations": count, "seconds": seconds, "per_second": count / seconds,
             "p50_ms": samples[int((count - 1) * .50)],
             "p95_ms": samples[int((count - 1) * .95)],
@@ -52,9 +56,9 @@ def main():
         solver_iterations.append(value(price_request, cache=cache)["solver"]["iterations"])
 
     workloads = {
-        "cold_uncached": measure(lambda: value(long_bond, cache=None), count),
-        "warm_repricing_10y": measure(lambda: value(long_bond, cache=cache), count),
-        "yield_solving": measure(solve, min(count, 1000)),
+        "cold_uncached": measure(lambda: value(long_bond, cache=None), count, "cold_uncached"),
+        "warm_repricing_10y": measure(lambda: value(long_bond, cache=cache), count, "warm_repricing_10y"),
+        "yield_solving": measure(solve, min(count, 1000), "yield_solving"),
     }
     tracemalloc.start()
     memory_cache = ContractCache()
@@ -77,6 +81,15 @@ def main():
     }
     output = ROOT / "benchmarks/results/phase9-final.json"
     output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    equal_prices = value(long_bond, cache=None) == value(long_bond, cache=cache)
+    yield_delta = abs(value(price_request, cache=cache)["yield_to_maturity"] -
+                      sample["market"]["yield"])
+    if not equal_prices or yield_delta > 1e-10:
+        raise AssertionError("Benchmark correctness check failed")
+    write_audit(output.with_name("phase9-final-audit.json"),
+                provenance(ROOT, Path(__file__), [ROOT / "data/samples/bond.json"]),
+                SAMPLES, {"cached_equals_uncached": equal_prices,
+                          "yield_round_trip_delta": yield_delta})
     print(json.dumps(report, indent=2, sort_keys=True))
 
 

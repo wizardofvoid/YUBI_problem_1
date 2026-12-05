@@ -11,24 +11,24 @@
   "workloads": {
     "batch_loop_100": {
       "operations": 1000,
-      "operations_per_second": 58.7895459418226,
-      "p50_ms": 16.749,
-      "p95_ms": 19.7991,
-      "p99_ms": 22.5229
+      "operations_per_second": 52.615696483997645,
+      "p50_ms": 17.4054,
+      "p95_ms": 30.0248,
+      "p99_ms": 38.4966
     },
     "pricing_kernel": {
       "operations": 1000,
-      "operations_per_second": 4404.539318221359,
-      "p50_ms": 0.2083,
-      "p95_ms": 0.3137,
-      "p99_ms": 0.501
+      "operations_per_second": 3843.1059674980843,
+      "p50_ms": 0.2395,
+      "p95_ms": 0.4592,
+      "p99_ms": 0.5782
     },
     "single_request": {
       "operations": 1000,
-      "operations_per_second": 5855.219166708629,
-      "p50_ms": 0.1658,
-      "p95_ms": 0.2221,
-      "p99_ms": 0.2709
+      "operations_per_second": 2041.6196413609273,
+      "p50_ms": 0.4121,
+      "p95_ms": 0.8212,
+      "p99_ms": 1.0707
     }
   }
 }

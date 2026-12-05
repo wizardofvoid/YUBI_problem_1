@@ -1,29 +1,29 @@
 # Problem 1 — High-Precision Bond Pricing Engine
 
-Candidate Name: **TODO — candidate to provide**  
-Institution & Roll Identifier: **TODO — candidate to provide**  
-GitHub Repository Link: **TODO — after publication**  
-Target Commit Hash: **TODO — after code freeze**
+Candidate Name: Ayush Saraf
+Institution & Roll Identifier: VIT Vellore | 23BCE0542
+GitHub Repository Link: https://github.com/wizardofvoid/YUBI_problem_1
+Target Commit Hash (last code commit): 5e40cf70fc722558ccc61443ff535b8752a50352
 
 ## 1. Problem Definition
 
-Build a deterministic, high-throughput bond valuation engine that handles financial conventions, cash-flow schedules, market data, and a separate demand elasticity scenario.
+Build a deterministic bond valuation engine handling term-sheet conventions, cash-flow schedules, market data, and a separate demand scenario. Identical requests must return identical finite results; invalid inputs must fail explicitly.
 
 ## 2. Solution Approach with Use Case
 
-The current engine handles fixed-rate bonds with regular and stub periods, zero-coupon bonds, end-of-month schedules, six day-count conventions, two coupon amount methods, two yield bases, and five business-day rules using versioned calendars. It validates inputs, builds cash flows, prices from yield or a log-linear discount curve, solves yield from price with Brent's method, computes risk measures for yield pricing, and estimates a separate demand scenario. Batch processing and broader instruments remain planned.
+The user supplies instrument terms, settlement, and yield, price, or a discount curve. The engine validates them, generates coupon and principal flows, adjusts payment dates, calculates accrued interest, and returns clean and dirty prices. A Brent solver inverts price quotes; yield pricing returns duration, convexity, and DV01. A separate command estimates demand elasticity. Supported bonds are fixed-rate or zero-coupon, with regular or stub periods, six day-count conventions, two coupon methods, two yield bases, and versioned calendars.
 
 ## 3. User Interface Design
 
-A command-line demo emits JSON from sample requests. `service.value` accepts individual bond valuation and yield-solving requests. The `batch` command streams ordered JSON Lines results with optional spawned workers. Demand scenarios use the CLI `demand` command or `demand.estimate` directly. The benchmark command measures kernel, cache, and mixed batch paths.
+`make run` builds the pinned runtime container and emits JSON results for yield, curve, and rejected sample requests. The CLI also accepts individual `price`, `yield`, and `demand` requests. `batch` reads bounded UTF-8 JSON Lines, emits one numbered result or structured error per row, preserves order with one or four workers, and continues after bad rows. Exit codes distinguish completed batches, invalid single requests, and unexpected failures.
 
 ## 4. System Architecture & Technical Approach
 
-The modular Python engine separates parsing, pricing, risk calculations, demand scenarios, service handling, and CLI serialization. Production code uses Python's standard library and a pinned container base. QuantLib 1.44 and Hypothesis are confined to the test image.
+Python modules separate parsing, schedules, day counts, calendars, curve pricing, yield solving, demand, service, and batch execution. Dirty price is the sum of buyer-owned cash flows discounted from settlement; clean price subtracts accrued interest. Curve factors are interpolated linearly in log space and never extrapolated. The yield solver works on log price to avoid underflow, while monetary rounding happens only at output. An immutable contractual cash-flow object is cached in a bounded per-process LRU; settlement-dependent work remains uncached. Spawned processes avoid the interpreter lock for CPU-heavy batches, with a bounded pending-chunk window. Production uses the standard library and a digest-pinned Python image; QuantLib 1.44 and Hypothesis are pinned test dependencies.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-Tests cover the 16 named invariants, including ordered identical output from one and four workers. A Decimal pricer and QuantLib provide independent price checks. A 104-case black-box JSON fuzz run completed under a three-second per-request cap without a traceback; five isolated source mutations were caught by existing tests.
+The 16 mapped invariants cover price reconciliation, monotonicity, principal conservation, coupon continuity, round trips, finiteness, snapshot isolation, scaling, and ordered parallel equivalence. Tests target leap dates, stubs, calendar coverage, extreme yields, overflow, malformed UTF-8, and oversized rows. A Decimal oracle and QuantLib comparisons check independent numeric behavior. A 104-case fuzz run required expected exit codes and finite successful output; five deliberate mutations each failed a previously passing test.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
@@ -31,10 +31,10 @@ On Windows 11, Python 3.13.12 and 16 logical cores, the saved Phase 9 10-year wa
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
-Profiling identified repeated schedule work; the bounded cache removes that work for repeated contracts. Parsing, output rounding and settlement-specific pricing remain per request. Four processes improve the 100,000-row workload but add startup cost at 1,000 rows. At 10× load, profile a representative portfolio, tune batch chunking and cache capacity, then consider array-based cash flows or a compiled discount loop if discounting dominates.
+Profiling identified repeated schedule construction, which the LRU removes for recurring instruments at the cost of memory. Parsing, output rounding, and settlement work remain per request. Four processes help the 100,000-row mix but lose at 1,000 rows due to startup and serialization. At 10× load, profile a representative portfolio, then tune chunk size and cache capacity; array-based cash flows or a compiled discount loop are candidates only if discounting becomes dominant. Curve extrapolation, curve risk measures, and floating-rate or callable bonds remain unsupported.
 
 ## 8. AI Assistance Audit Log
 
-AI assistance was used to interpret the brief and implement the engine. The first generated discount exponent counted periods from issue instead of settlement, making the sample dirty price 768.95 for a near-par bond. A local run exposed the mistake; the exponent now subtracts the settlement position on the coupon grid and a numeric regression test checks it. Later reviews identified a midpoint-only solver mislabeled Brent and numeric overflow/rounding errors; these were corrected and tested. The Phase 3 sample clean price and risk measures were checked against QuantLib 1.44. See `docs/ai_assistance_log.md` for the audit draft. **TODO:** Candidate to confirm all AI tools and exact models used.
+OpenAI Codex and CodeRabbit assisted with implementation and review. An early generated discount exponent counted periods from issue rather than settlement, producing a dirty price of 768.95 for a near-par sample. The sample run exposed it; the formula was rebased at settlement and checked by a golden regression and QuantLib. CodeRabbit later identified a midpoint-only solver mislabeled Brent; safeguarded interpolation and yield round-trip tests corrected it. During Phase 9, an AI-drafted mutation harness initially counted setup errors as kills; the harness was changed to require an unmodified passing baseline followed by an assertion failure. The fuller audit is in `docs/ai_assistance_log.md`.
 
-This is a draft, not a ready submission. Complete the candidate details, implementation evidence, benchmarks, and audit log before the deadline.
+The hash above identifies the final code commit. The separately submitted SHA identifies the final documentation-only commit containing this report.

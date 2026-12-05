@@ -1,0 +1,28 @@
+from dataclasses import dataclass
+from datetime import date
+
+@dataclass(frozen=True, slots=True)
+class Instrument:
+    instrument_id: str
+    instrument_type: str
+    currency: str
+    face_value: float
+    redemption_amount: float
+    coupon_rate: float
+    coupon_frequency: int
+    issue_date: date
+    accrual_start_date: date
+    maturity_date: date
+    day_count_convention: str
+    business_day_convention: str
+    end_of_month: bool
+
+@dataclass(frozen=True, slots=True)
+class Request:
+    instrument: Instrument
+    settlement_date: date
+    snapshot_id: str
+    yield_value: float
+    yield_basis: str
+    compounding_frequency: int
+    trace: bool

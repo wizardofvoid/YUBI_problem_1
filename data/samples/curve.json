@@ -1,0 +1,21 @@
+{
+  "instrument": {
+    "instrument_id": "ZERO-CURVE-001",
+    "instrument_type": "ZERO_COUPON",
+    "currency": "INR",
+    "face_value": 1000,
+    "issue_date": "2026-03-10",
+    "maturity_date": "2026-09-10",
+    "day_count_convention": "ACT_365_FIXED"
+  },
+  "settlement_date": "2026-03-10",
+  "compounding_frequency": 2,
+  "market": {
+    "snapshot_id": "CURVE-001",
+    "currency": "INR",
+    "discount_curve": {
+      "curve_date": "2026-03-10",
+      "nodes": [{"date": "2027-03-10", "discount_factor": 0.93}]
+    }
+  }
+}

@@ -11,7 +11,7 @@ Build a deterministic, high-throughput bond valuation engine that handles financ
 
 ## 2. Solution Approach with Use Case
 
-The current engine handles fixed-rate bonds with regular and stub periods, zero-coupon bonds, end-of-month schedules, six day-count conventions, two coupon amount methods, two yield bases, and five business-day rules using versioned calendars. It validates inputs, builds cash flows, prices from yield, solves yield from price with Brent's method, computes risk measures, and estimates a separate demand scenario. Curve pricing, batch processing, and broader instruments remain planned.
+The current engine handles fixed-rate bonds with regular and stub periods, zero-coupon bonds, end-of-month schedules, six day-count conventions, two coupon amount methods, two yield bases, and five business-day rules using versioned calendars. It validates inputs, builds cash flows, prices from yield or a log-linear discount curve, solves yield from price with Brent's method, computes risk measures for yield pricing, and estimates a separate demand scenario. Batch processing and broader instruments remain planned.
 
 ## 3. User Interface Design
 

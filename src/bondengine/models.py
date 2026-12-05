@@ -21,15 +21,23 @@ class Instrument:
     first_coupon_date: date | None
     penultimate_coupon_date: date | None
 
+
+@dataclass(frozen=True, slots=True)
+class CurveQuote:
+    curve_date: date
+    nodes: tuple[tuple[date, float], ...]
+
+
 @dataclass(frozen=True, slots=True)
 class Request:
     instrument: Instrument
     settlement_date: date
     snapshot_id: str
     market_kind: str
-    market_value: float
+    market_value: float | None
     price_type: str | None
-    yield_basis: str
-    compounding_frequency: int
+    yield_basis: str | None
+    compounding_frequency: int | None
     trace: bool
     defaults_applied: tuple[str, ...]
+    curve: CurveQuote | None = None

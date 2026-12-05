@@ -57,7 +57,13 @@ class Phase5Tests(unittest.TestCase):
         self.assertEqual(adjust(date(2201, 1, 3), "FOLLOWING", weekend), date(2201, 1, 5))
         in_memory = {"id": "WEEKENDS_ONLY", "version": "test", "coverage_start": "2201-01-01",
                      "coverage_end": "2201-12-31", "weekend_days": [5, 6], "holidays": []}
-        self.assertEqual(validate_calendar("WEEKENDS_ONLY", in_memory).start, date(2201, 1, 1))
+        bounded = validate_calendar("WEEKENDS_ONLY", in_memory)
+        self.assertEqual(bounded.start, date(2201, 1, 1))
+        for day in (date(2200, 12, 31), date(2202, 1, 1)):
+            with self.subTest(day=day):
+                with self.assertRaises(BondError) as caught:
+                    adjust(day, "FOLLOWING", bounded)
+                self.assertEqual(caught.exception.code, "CALENDAR_ERROR")
 
     def test_weekends_calendar_prices_beyond_old_coverage(self):
         request = copy.deepcopy(SAMPLE)
@@ -78,8 +84,10 @@ class Phase5Tests(unittest.TestCase):
                     price(parsed, calendar)
                 self.assertEqual(caught.exception.code, "CALENDAR_ERROR")
         del request["instrument"]["holiday_calendar_id"]
+        request["instrument"]["business_day_convention"] = "UNADJUSTED"
+        parsed_without_calendar = parse_request(request)
         with self.assertRaises(BondError) as caught:
-            price(parse_request(request), load_calendar("WEEKENDS_ONLY"))
+            price(parsed_without_calendar, load_calendar("WEEKENDS_ONLY"))
         self.assertEqual(caught.exception.code, "CALENDAR_ERROR")
 
     def test_past_payments_need_no_calendar_coverage(self):

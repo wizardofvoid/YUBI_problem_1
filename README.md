@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements fixed-rate and zero-coupon bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Curve pricing, batch processing, and other later-phase features in `SPEC.md` remain planned work.
+This repository implements fixed-rate and zero-coupon bond pricing from yields or discount curves, price-to-yield solving, risk measures for yield pricing, and a separate demand elasticity scenario. Batch processing and other later-phase features in `SPEC.md` remain planned work.
 
 ## One-command sample
 
@@ -16,7 +16,7 @@ Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --
 
 ## Current execution flow
 
-`data/samples/bond.json` → validate fields → generate regular unadjusted coupon dates → discount future cash flows at the supplied yield → emit clean price, dirty price, and accrued interest as JSON.
+The demo values `data/samples/bond.json` from a yield and `data/samples/curve.json` from a discount curve, then shows a rejected request. Both pricing paths build contractual cash flows and emit clean price, dirty price, and accrued interest as JSON.
 
 The engine supports regular fixed-rate bonds with annual, semiannual, quarterly, or monthly coupons; `PERIODIC` coupon accrual using `ACT_365_FIXED` as its day-count input; unadjusted dates; period-basis yields; price-to-yield solving; duration, convexity, DV01; and independent demand scenarios. Unsupported inputs fail explicitly. Stubs, other conventions, zero-coupon bonds, curve pricing, and batch processing remain unimplemented. The current solver uses Brent's method.
 

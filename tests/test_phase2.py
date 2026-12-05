@@ -55,4 +55,9 @@ class Phase2Tests(unittest.TestCase):
                 estimate({**base, "reference_price": bad})
             self.assertEqual(caught.exception.code, "INVALID_DEMAND_INPUT")
 
+    def test_demand_handles_extreme_but_finite_price_ratio(self):
+        result = estimate({"reference_price": 1e300, "reference_quantity": 0, "proposed_price": 1e-300, "elasticity": 0})
+        self.assertEqual(result["estimated_quantity"], 0)
+        self.assertEqual(result["demand_change_percent"], 0)
+
 if __name__ == "__main__": unittest.main()

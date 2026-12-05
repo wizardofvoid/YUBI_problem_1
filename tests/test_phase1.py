@@ -43,6 +43,9 @@ class Phase1Tests(unittest.TestCase):
         with self.assertRaises(BondError): value(dict(SAMPLE, settlement_date="2030-01-15"))
         bad = json.loads(json.dumps(SAMPLE)); bad["instrument"]["maturity_date"] = "3026-01-15"; bad["settlement_date"] = "2026-03-10"
         with self.assertRaises(BondError): value(bad)
+        over_century = json.loads(json.dumps(SAMPLE))
+        over_century["instrument"]["maturity_date"] = "2125-01-16"
+        with self.assertRaises(BondError): value(over_century)
 
     def test_cli_rejected_request_has_exit_two(self):
         path = Path("tmp/phase1-invalid.json"); path.parent.mkdir(exist_ok=True); path.write_text(json.dumps(dict(SAMPLE, typo=True)))

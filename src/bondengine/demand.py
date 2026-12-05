@@ -10,9 +10,18 @@ def estimate(raw: dict) -> dict:
     try: p0, q0, p, e = (float(raw[k]) for k in ("reference_price", "reference_quantity", "proposed_price", "elasticity"))
     except (OverflowError, ValueError): raise BondError("INVALID_DEMAND_INPUT", "Demand values must be finite numbers")
     if not all(math.isfinite(x) for x in (p0, q0, p, e)) or p0 <= 0 or q0 < 0 or p <= 0 or e < 0: raise BondError("INVALID_DEMAND_INPUT", "Demand values are outside their supported ranges")
-    try: change_factor = math.exp(-e * math.log(p / p0)); quantity = q0 * change_factor
+    log_ratio = math.log(p) - math.log(p0)
+    log_quantity_ratio = -e * log_ratio
+    try:
+        quantity = q0 * math.exp(log_quantity_ratio)
+        result = {
+            "estimated_quantity": quantity,
+            "price_change_percent": 100 * math.expm1(log_ratio),
+            "demand_change_percent": 100 * math.expm1(log_quantity_ratio),
+            "scenario_revenue": p * quantity,
+            "slope": -e * quantity / p,
+        }
     except OverflowError: raise BondError("NUMERICAL_OVERFLOW", "Demand calculation overflowed")
-    result = {"estimated_quantity": quantity, "price_change_percent": 100 * math.expm1(math.log(p / p0)), "demand_change_percent": 100 * math.expm1(-e * math.log(p / p0)), "scenario_revenue": p * quantity, "slope": -e * quantity / p}
     if not all(math.isfinite(value) for value in result.values()):
         raise BondError("NUMERICAL_OVERFLOW", "Demand calculation overflowed")
     return result

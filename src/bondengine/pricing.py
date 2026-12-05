@@ -24,7 +24,10 @@ def _schedule(req: Request) -> list[date]:
 
 def _evaluate(amounts, exponents, y, m):
     lb = math.log1p(y / m)
-    pvs = tuple(a * math.exp(-w * lb) for a, w in zip(amounts, exponents))
+    try:
+        pvs = tuple(a * math.exp(-w * lb) for a, w in zip(amounts, exponents))
+    except OverflowError as exc:
+        raise BondError("NUMERICAL_OVERFLOW", "Discounted cash flow overflowed") from exc
     return fsum(pvs), pvs
 
 def _log_price(amounts, exponents, y, m):
@@ -61,6 +64,7 @@ def price(req: Request) -> dict:
     period_days = (dates[period_index + 1] - dates[period_index]).days
     fraction = (s - dates[period_index]).days / period_days
     coupon = i.face_value * i.coupon_rate / i.coupon_frequency
+    if not math.isfinite(coupon): raise BondError("NUMERICAL_OVERFLOW", "Coupon amount overflowed")
     flows = [(k, d, coupon + (i.redemption_amount if d == i.maturity_date else 0.0)) for k, d in enumerate(dates[1:], 1) if d > s]
     if not flows: raise BondError("INVALID_SETTLEMENT", "No buyer-owned cash flows remain")
     exponents = [k - period_index - fraction for k, _, _ in flows]

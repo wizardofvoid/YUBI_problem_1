@@ -28,9 +28,7 @@ def _reject_unknown(value: dict, allowed: set[str], field: str) -> None:
 def parse_request(raw: dict) -> Request:
     if not isinstance(raw, dict): raise BondError("INVALID_REQUEST", "Request must be an object")
     if "instrument" not in raw:
-        flat_allowed = {"instrument_id", "instrument_type", "currency", "face_value", "redemption_amount", "coupon_rate", "coupon_frequency", "issue_date", "accrual_start_date", "maturity_date", "day_count_convention", "business_day_convention", "settlement_date", "yield", "snapshot_id", "yield_basis", "compounding_frequency", "trace", "end_of_month", "coupon_amount_method"}
-        _reject_unknown(raw, flat_allowed, "request")
-        raw = {"instrument": {k: raw[k] for k in (set(raw) & {"instrument_id", "instrument_type", "currency", "face_value", "redemption_amount", "coupon_rate", "coupon_frequency", "issue_date", "accrual_start_date", "maturity_date", "day_count_convention", "business_day_convention", "end_of_month", "coupon_amount_method"})}, "settlement_date": raw.get("settlement_date"), "yield_basis": raw.get("yield_basis", "PERIOD"), "compounding_frequency": raw.get("compounding_frequency"), "trace": raw.get("trace", False), "market": {"snapshot_id": raw.get("snapshot_id", "SAMPLE"), "currency": raw.get("currency"), "yield": raw.get("yield")}}
+        raise BondError("INVALID_REQUEST", "Missing required instrument object", "instrument")
     _reject_unknown(raw, {"instrument", "settlement_date", "market", "yield_basis", "compounding_frequency", "trace"}, "request")
     inst_raw = _object(raw.get("instrument"), "instrument")
     allowed_i = {"instrument_id", "instrument_type", "currency", "face_value", "redemption_amount", "coupon_rate", "coupon_frequency", "issue_date", "accrual_start_date", "first_coupon_date", "penultimate_coupon_date", "maturity_date", "day_count_convention", "business_day_convention", "holiday_calendar_id", "end_of_month", "coupon_amount_method"}
@@ -52,7 +50,11 @@ def parse_request(raw: dict) -> Request:
     face = _number(inst_raw.get("face_value"), "face_value"); redemption = _number(inst_raw.get("redemption_amount", face), "redemption_amount"); coupon = _number(inst_raw.get("coupon_rate"), "coupon_rate")
     freq = inst_raw.get("coupon_frequency")
     if type(freq) is not int or freq not in (1, 2, 4, 12): raise BondError("INVALID_INSTRUMENT", "Coupon frequency must be 1, 2, 4 or 12", "coupon_frequency")
-    if face <= 0 or redemption <= 0 or coupon < 0 or not issue <= accrual < maturity or (maturity.year * 12 + maturity.month) - (accrual.year * 12 + accrual.month) > 1200: raise BondError("INVALID_INSTRUMENT", "Inconsistent instrument terms")
+    maturity_month = maturity.year * 12 + maturity.month
+    accrual_month = accrual.year * 12 + accrual.month
+    span_months = maturity_month - accrual_month
+    if face <= 0 or redemption <= 0 or coupon < 0 or not issue <= accrual < maturity or span_months > 1200 or (span_months == 1200 and maturity.day > accrual.day):
+        raise BondError("INVALID_INSTRUMENT", "Inconsistent instrument terms")
     if inst_raw.get("day_count_convention") != "ACT_365_FIXED": raise BondError("UNSUPPORTED_CONVENTION", "Phase 1 supports ACT_365_FIXED only", "day_count_convention")
     if inst_raw.get("business_day_convention", "UNADJUSTED") != "UNADJUSTED": raise BondError("UNSUPPORTED_CONVENTION", "Phase 1 supports UNADJUSTED only", "business_day_convention")
     eom = inst_raw.get("end_of_month", False)
@@ -67,24 +69,26 @@ def parse_request(raw: dict) -> Request:
     basis = raw.get("yield_basis", "PERIOD")
     if basis != "PERIOD": raise BondError("UNSUPPORTED_CONVENTION", "Phase 1 supports PERIOD yield basis only", "yield_basis")
     comp = raw.get("compounding_frequency", freq)
-    if comp is None: comp = freq
     if type(comp) is not int or comp not in (1, 2, 4, 12): raise BondError("INVALID_REQUEST", "compounding_frequency must be 1, 2, 4 or 12", "compounding_frequency")
     if comp != freq: raise BondError("INVALID_REQUEST", "PERIOD basis requires coupon compounding frequency", "compounding_frequency")
     if ("yield" in market) == ("price" in market): raise BondError("INVALID_MARKET_DATA", "Market must contain exactly one of yield or price", "market")
+    trace = raw.get("trace", False)
+    if type(trace) is not bool: raise BondError("INVALID_REQUEST", "trace must be boolean", "trace")
+    defaults = tuple(field for field, source in (
+        ("redemption_amount", inst_raw),
+        ("accrual_start_date", inst_raw),
+        ("business_day_convention", inst_raw),
+        ("yield_basis", raw),
+        ("compounding_frequency", raw),
+    ) if field not in source)
     if "yield" in market:
         y = _number(market.get("yield"), "market.yield")
         if not -0.5 <= y <= 10: raise BondError("INVALID_YIELD_DOMAIN", "Yield must be between -0.50 and 10.0", "market.yield")
-        trace = raw.get("trace", False)
-        if type(trace) is not bool: raise BondError("INVALID_REQUEST", "trace must be boolean", "trace")
-        defaults = tuple(x for x, present in (("redemption_amount", "redemption_amount" not in inst_raw), ("accrual_start_date", "accrual_start_date" not in inst_raw), ("business_day_convention", "business_day_convention" not in inst_raw), ("yield_basis", "yield_basis" not in raw), ("compounding_frequency", "compounding_frequency" not in raw)) if present)
-        return Request(inst, settlement, snapshot, "yield", y, None, y, basis, comp, trace, defaults)
+        return Request(inst, settlement, snapshot, "yield", y, None, basis, comp, trace, defaults)
     quote = _object(market.get("price"), "market.price"); _reject_unknown(quote, {"value_per_100", "type"}, "market.price")
     target = _number(quote.get("value_per_100"), "market.price.value_per_100"); kind = quote.get("type", "CLEAN")
     if kind not in ("CLEAN", "DIRTY") or target <= 0: raise BondError("INVALID_MARKET_DATA", "Price must be positive and CLEAN or DIRTY", "market.price")
-    trace = raw.get("trace", False)
-    if type(trace) is not bool: raise BondError("INVALID_REQUEST", "trace must be boolean", "trace")
-    defaults = tuple(x for x, present in (("redemption_amount", "redemption_amount" not in inst_raw), ("accrual_start_date", "accrual_start_date" not in inst_raw), ("business_day_convention", "business_day_convention" not in inst_raw), ("yield_basis", "yield_basis" not in raw), ("compounding_frequency", "compounding_frequency" not in raw)) if present)
-    return Request(inst, settlement, snapshot, "price", target, kind, None, basis, comp, trace, defaults)
+    return Request(inst, settlement, snapshot, "price", target, kind, basis, comp, trace, defaults)
 
 def parse_json(text: str) -> dict:
     def reject(value): raise BondError("INVALID_REQUEST", f"Invalid JSON constant: {value}")

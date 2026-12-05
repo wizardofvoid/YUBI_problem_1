@@ -1,4 +1,4 @@
-"""Repeatable baseline timings; this is evidence, not a performance target."""
+"""Repeatable current kernel timings; this is evidence, not a performance target."""
 
 import json
 import os
@@ -60,7 +60,7 @@ def main():
             "batch_loop_100": measure(lambda: [value(request) for _ in range(100)], count),
         },
     }
-    output = ROOT / "benchmarks/results/phase3-baseline.json"
+    output = ROOT / "benchmarks/results/phase8-kernel.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True))

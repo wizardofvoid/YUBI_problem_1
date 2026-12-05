@@ -4,13 +4,25 @@ from .errors import BondError
 from .parsing import parse_json
 from .service import value
 from .demand import estimate
+from .batch import iter_batch
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="High precision bond engine")
-    parser.add_argument("command", choices=("price", "yield", "demand", "demo"))
+    parser.add_argument("command", choices=("price", "yield", "demand", "batch", "demo"))
     parser.add_argument("--input", type=Path)
+    parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
     try:
+        if args.command == "batch":
+            if not args.input: parser.error("batch requires --input")
+            if args.workers < 1: parser.error("--workers must be positive")
+            counts = {"success": 0, "errors": 0}
+            with args.input.open(encoding="utf-8") as lines:
+                for row, ok in iter_batch(lines, workers=args.workers):
+                    print(row, flush=True)
+                    counts["success" if ok else "errors"] += 1
+            print(json.dumps(counts, sort_keys=True), file=sys.stderr)
+            return 0
         if args.command == "demand":
             if not args.input: parser.error("demand requires --input")
             print(json.dumps(estimate(parse_json(args.input.read_text(encoding="utf-8"))), sort_keys=True, separators=(",", ":"), allow_nan=False))

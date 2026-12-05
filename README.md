@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements fixed-rate and zero-coupon bond pricing from yields or discount curves, price-to-yield solving, risk measures for yield pricing, and a separate demand elasticity scenario. Batch processing and other later-phase features in `SPEC.md` remain planned work.
+This repository implements fixed-rate and zero-coupon bond pricing from yields or discount curves, price-to-yield solving, risk measures for yield pricing, streaming batch valuation, and a separate demand elasticity scenario. Later-phase verification work in `SPEC.md` remains planned.
 
 ## One-command sample
 
@@ -10,7 +10,7 @@ With Docker and GNU Make installed:
 make run
 ```
 
-This builds the pinned Python image and runs a deterministic JSON sample. `make test` builds a separate test image with QuantLib 1.44 and Hypothesis, then runs the tests. The clean-container CI job checks the build and sample under a 180-second limit. `make benchmark` runs the local in-process baseline benchmark with your host Python and writes `benchmarks/results/phase3-baseline.json`.
+This builds the pinned Python image and runs a deterministic JSON sample. `make test` builds a separate test image with QuantLib 1.44 and Hypothesis, then runs the tests. The clean-container CI job checks the build and sample under a 180-second limit. `make benchmark` runs current kernel, cache, and mixed batch measurements with your host Python. Results go under `benchmarks/results/`; the saved Phase 3 baseline is retained.
 
 Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --rm yubi-bondengine`. For local Python 3.13 development, set `PYTHONPATH=src` and run `python -m bondengine demo`.
 
@@ -18,7 +18,9 @@ Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --
 
 The demo values `data/samples/bond.json` from a yield and `data/samples/curve.json` from a discount curve, then shows a rejected request. Both pricing paths build contractual cash flows and emit clean price, dirty price, and accrued interest as JSON.
 
-The engine supports fixed-rate bonds with regular and stub coupon periods, zero-coupon bonds, end-of-month schedules, six day-count conventions, periodic or accrual coupons, period or day-count yield basis, five business-day rules with versioned `WEEKENDS_ONLY` and illustrative `SAMPLE_IN` calendars, yield and curve pricing, price-to-yield solving, duration, convexity, DV01, and independent demand scenarios. Unsupported inputs fail explicitly. Batch processing remains unimplemented. The yield solver uses Brent's method.
+The engine supports fixed-rate bonds with regular and stub coupon periods, zero-coupon bonds, end-of-month schedules, six day-count conventions, periodic or accrual coupons, period or day-count yield basis, five business-day rules with versioned `WEEKENDS_ONLY` and illustrative `SAMPLE_IN` calendars, yield and curve pricing, price-to-yield solving, duration, convexity, DV01, streaming JSON Lines batches, and independent demand scenarios. Unsupported inputs fail explicitly. The yield solver uses Brent's method.
+
+Run `python -m bondengine batch --input data/samples/portfolio.jsonl --workers 4` for an ordered batch. Each output line contains its input line number and either a result or an error. A bad row does not stop later rows; an unexpected worker failure exits with code 1. Workers use spawned processes and a bounded queue of at most twice the worker count in chunks. The default is one in-process worker. Repeated contracts use a bounded per-process cache keyed by all instrument terms, reference frequency, and calendar digest.
 
 A curve quote uses `market.discount_curve` with `curve_date` and increasing `nodes`, each containing `date` and positive `discount_factor`. For example, `data/samples/curve.json` supplies a 0.93 factor one year after the curve date. The engine interpolates log factors by ACT/365F time and discounts adjusted payment dates relative to settlement. It does not extrapolate. Curve results return `null` for yield and risk fields; fixed-rate curve requests omit yield basis and compounding frequency, while zero-coupon curve requests still require compounding frequency to form the reference grid.
 

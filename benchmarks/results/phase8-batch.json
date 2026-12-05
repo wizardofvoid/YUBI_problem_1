@@ -1,0 +1,39 @@
+{
+  "environment": {
+    "logical_cores": 16,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+    "python": "3.13.12"
+  },
+  "repetitions": 1,
+  "seed": 20261205,
+  "warmup_iterations": 200,
+  "workloads": {
+    "cached_repricing": {
+      "rows": 10000,
+      "rows_per_second": 6680.871089437054,
+      "seconds": 1.4968107999884523
+    },
+    "mixed_batch_1_workers": {
+      "errors": 3333,
+      "rows": 10000,
+      "rows_per_second": 7047.541162120498,
+      "seconds": 1.4189346000202931,
+      "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+      "success": 6667
+    },
+    "mixed_batch_4_workers": {
+      "errors": 3333,
+      "rows": 10000,
+      "rows_per_second": 9199.918083648357,
+      "seconds": 1.0869662000332028,
+      "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
+      "success": 6667
+    },
+    "uncached_repricing": {
+      "rows": 10000,
+      "rows_per_second": 4047.4690406641466,
+      "seconds": 2.4706798000261188
+    }
+  }
+}

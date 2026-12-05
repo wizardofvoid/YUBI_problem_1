@@ -124,6 +124,8 @@ A calendar is a versioned data file: id, version, weekend days, holidays and cov
 
 Adjustment changes **payment dates only**. Accrual boundaries and coupon amounts stay contractual.
 
+A settlement date within the instrument's permitted interval may be a non-business day. It is not adjusted or rejected solely for that reason. Coupon entitlement is determined by the contractual date; the payment-date conflict rule in §6 still applies.
+
 ## 5. Schedules
 
 1. The anchor is `penultimate_coupon_date` if given, otherwise `maturity_date`.

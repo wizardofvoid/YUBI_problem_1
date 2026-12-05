@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements regular fixed-rate bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Stub schedules, calendars, zero-coupon bonds, and other later-phase features in `SPEC.md` remain planned work.
+This repository implements regular fixed-rate bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Stub schedules, zero-coupon bonds, and other later-phase features in `SPEC.md` remain planned work.
 
 ## One-command sample
 
@@ -18,7 +18,9 @@ Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --
 
 `data/samples/bond.json` → validate fields → generate regular unadjusted coupon dates → discount future cash flows at the supplied yield → emit clean price, dirty price, and accrued interest as JSON.
 
-The engine supports regular fixed-rate bonds with annual, semiannual, quarterly, or monthly coupons; six day-count conventions; periodic or accrual coupons; period or day-count yield basis; unadjusted dates; price-to-yield solving; duration, convexity, DV01; and independent demand scenarios. Unsupported inputs fail explicitly. Stubs, business-day calendars, zero-coupon bonds, curve pricing, and batch processing remain unimplemented. The current solver uses Brent's method.
+The engine supports regular fixed-rate bonds with annual, semiannual, quarterly, or monthly coupons; six day-count conventions; periodic or accrual coupons; period or day-count yield basis; five business-day rules with versioned `WEEKENDS_ONLY` and illustrative `SAMPLE_IN` calendars; price-to-yield solving; duration, convexity, DV01; and independent demand scenarios. Unsupported inputs fail explicitly. Stubs, zero-coupon bonds, curve pricing, and batch processing remain unimplemented. The current solver uses Brent's method.
+
+Calendar adjustment changes payment dates only. Accrual, coupon entitlement, and yield discounting use contractual dates. Weekend or holiday settlement is allowed; a buyer-owned coupon with adjusted payment on or before settlement is rejected. Adjusting a date outside a calendar's covered range returns `CALENDAR_ERROR`. `SAMPLE_IN` is illustrative and is not an official Indian holiday calendar.
 
 For `PERIODIC` coupons, accrued interest is the periodic coupon multiplied by the elapsed fraction of the coupon period. With the sample's `ACT_365_FIXED` convention, that fraction is elapsed days divided by days in the period, giving accrued interest of 11.93. With `ACCRUAL` coupons, interest uses face value × annual rate × the selected day-count year fraction.
 
@@ -30,6 +32,7 @@ Valuation requests use the nested `instrument` and `market` objects shown in `da
 - `tests/`: numerical, validation, fixed-seed property, independent Decimal, and QuantLib reference tests
 - `benchmarks/`: repeatable host baseline harness and measured result
 - `data/samples/`: deterministic sample input
+- `data/calendars/`: versioned calendar data with explicit coverage
 - `SUBMISSION.md`: submission draft to complete after implementation and measurement
 
 The runtime has no third-party packages. `requirements.lock` records that empty dependency set; the Docker base image is pinned by digest. The test image uses `requirements-test.lock`, with exact versions of its third-party dependencies. The runtime build does not need a package download.

@@ -5,6 +5,7 @@ from typing import Any
 from .errors import BondError
 from .models import Instrument, Request
 from .daycount import CONVENTIONS
+from .calendar import RULES, CALENDAR_IDS
 
 def _date(value: Any, field: str) -> date:
     try: return date.fromisoformat(value)
@@ -37,7 +38,7 @@ def parse_request(raw: dict) -> Request:
     required_i = {"instrument_id", "instrument_type", "currency", "face_value", "coupon_rate", "coupon_frequency", "issue_date", "maturity_date", "day_count_convention"}
     missing = required_i - set(inst_raw)
     if missing: raise BondError("INVALID_INSTRUMENT", f"Missing required field: {sorted(missing)[0]}", sorted(missing)[0])
-    unsupported = {"first_coupon_date", "penultimate_coupon_date", "holiday_calendar_id"} & set(inst_raw)
+    unsupported = {"first_coupon_date", "penultimate_coupon_date"} & set(inst_raw)
     if unsupported: raise BondError("UNSUPPORTED_CONVENTION", f"Current engine does not support {sorted(unsupported)[0]}")
     coupon_method = inst_raw.get("coupon_amount_method", "PERIODIC")
     if coupon_method not in ("PERIODIC", "ACCRUAL"):
@@ -59,10 +60,17 @@ def parse_request(raw: dict) -> Request:
         raise BondError("INVALID_INSTRUMENT", "Inconsistent instrument terms")
     day_count = inst_raw.get("day_count_convention")
     if not isinstance(day_count, str) or day_count not in CONVENTIONS: raise BondError("UNSUPPORTED_CONVENTION", "Unknown day-count convention", "day_count_convention")
-    if inst_raw.get("business_day_convention", "UNADJUSTED") != "UNADJUSTED": raise BondError("UNSUPPORTED_CONVENTION", "Current engine supports UNADJUSTED only", "business_day_convention")
+    business_day = inst_raw.get("business_day_convention", "UNADJUSTED")
+    if not isinstance(business_day, str) or business_day not in RULES:
+        raise BondError("UNSUPPORTED_CONVENTION", "Unknown business-day convention", "business_day_convention")
+    calendar_id = inst_raw.get("holiday_calendar_id")
+    if business_day != "UNADJUSTED" and calendar_id is None:
+        raise BondError("CALENDAR_ERROR", "Adjustment requires holiday_calendar_id", "holiday_calendar_id")
+    if calendar_id is not None and (not isinstance(calendar_id, str) or calendar_id not in CALENDAR_IDS):
+        raise BondError("CALENDAR_ERROR", "Unknown calendar", "holiday_calendar_id")
     eom = inst_raw.get("end_of_month", False)
     if type(eom) is not bool: raise BondError("INVALID_INSTRUMENT", "end_of_month must be boolean", "end_of_month")
-    inst = Instrument(ident, typ, currency, face, redemption, coupon, freq, issue, accrual, maturity, day_count, "UNADJUSTED", eom, coupon_method)
+    inst = Instrument(ident, typ, currency, face, redemption, coupon, freq, issue, accrual, maturity, day_count, business_day, eom, coupon_method, calendar_id)
     settlement = _date(raw.get("settlement_date"), "settlement_date")
     if not accrual <= settlement < maturity: raise BondError("INVALID_SETTLEMENT", "Settlement must be on or after accrual start and before maturity", "settlement_date")
     market = _object(raw.get("market"), "market"); _reject_unknown(market, {"snapshot_id", "currency", "yield", "price"}, "market")

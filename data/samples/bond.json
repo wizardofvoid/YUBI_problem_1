@@ -1,0 +1,12 @@
+{
+  "instrument_id": "SAMPLE-001",
+  "face_value": 1000,
+  "coupon_rate": 0.08,
+  "coupon_frequency": 2,
+  "issue_date": "2025-01-15",
+  "maturity_date": "2030-01-15",
+  "settlement_date": "2026-03-10",
+  "yield": 0.075,
+  "day_count_convention": "ACT_365_FIXED",
+  "business_day_convention": "UNADJUSTED"
+}

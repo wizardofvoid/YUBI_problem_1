@@ -1,0 +1,2 @@
+# No third-party runtime dependencies in this milestone.
+# Python itself is pinned by the Dockerfile base image digest.

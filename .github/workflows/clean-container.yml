@@ -1,0 +1,11 @@
+name: Clean container
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  clean-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build and run within three minutes
+        run: timeout 180s make run
+      - name: Test in container
+        run: make test

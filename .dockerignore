@@ -1,0 +1,10 @@
+.git
+.github
+.pytest_cache
+__pycache__
+*.pyc
+tmp
+README.md
+SPEC.md
+ARCHITECTURE.md
+SUBMISSION.md

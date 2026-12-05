@@ -1,0 +1,42 @@
+import json, unittest
+from bondengine.demand import estimate
+from bondengine.errors import BondError
+from bondengine.service import value
+from bondengine.pricing import _evaluate, _solve
+
+SAMPLE = json.load(open("data/samples/bond.json", encoding="utf-8"))
+
+class Phase2Tests(unittest.TestCase):
+    def test_risk_measures(self):
+        r = value(SAMPLE)
+        self.assertAlmostEqual(r["macaulay_duration"], 3.3567779048, places=8)
+        self.assertAlmostEqual(r["modified_duration"], 3.2354485829, places=8)
+        self.assertAlmostEqual(r["convexity"], 12.9729420689, places=8)
+        self.assertAlmostEqual(r["dv01"], 0.3326812862, places=8)
+
+    def test_price_to_yield_round_trip(self):
+        clean = value(SAMPLE)["clean_price_per_100"]
+        request = json.loads(json.dumps(SAMPLE)); request["market"] = {"snapshot_id": "MKT-001", "currency": "INR", "price": {"value_per_100": clean, "type": "CLEAN"}}
+        result = value(request)
+        self.assertAlmostEqual(result["yield_to_maturity"], 0.075, places=10)
+        self.assertEqual(result["solver"]["solver_method"], "BRENT")
+
+    def test_domain_rejection(self):
+        request = json.loads(json.dumps(SAMPLE)); request["market"] = {"snapshot_id": "MKT-001", "currency": "INR", "price": {"value_per_100": 0.000000001, "type": "DIRTY"}}
+        with self.assertRaises(BondError): value(request)
+
+    def test_solver_tiny_long_horizon_kernel(self):
+        amounts, exponents, y, m = [1000.0], [200.0], 9.9, 12
+        target = _evaluate(amounts, exponents, y, m)[0]
+        solved, _, residual = _solve(target, amounts, exponents, m)
+        self.assertAlmostEqual(solved, y, places=8)
+        self.assertLessEqual(abs(residual), 1e-9)
+
+    def test_demand(self):
+        result = estimate({"reference_price": 100, "reference_quantity": 1000, "proposed_price": 102, "elasticity": 1.5})
+        self.assertAlmostEqual(result["estimated_quantity"], 970.732885271249, places=9)
+        self.assertAlmostEqual(result["demand_change_percent"], -2.926711472875, places=9)
+        self.assertAlmostEqual(result["slope"], -14.275483606930, places=9)
+        self.assertEqual(estimate({"reference_price": 100, "reference_quantity": 0, "proposed_price": 102, "elasticity": 1.5})["estimated_quantity"], 0)
+
+if __name__ == "__main__": unittest.main()

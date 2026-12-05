@@ -1,15 +1,9 @@
-\---
-
+---
 id: tests
-
 name: Test integrity
-
 paths:
-
-  - "tests/\*\*"
-
-\---
+  - "tests/**"
+---
 
 Flag changed expected values, loosened tolerances, skipped or deleted
-
 tests, and tests that cannot fail.

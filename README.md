@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements regular fixed-rate bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Stub schedules, zero-coupon bonds, and other later-phase features in `SPEC.md` remain planned work.
+This repository implements fixed-rate and zero-coupon bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Curve pricing, batch processing, and other later-phase features in `SPEC.md` remain planned work.
 
 ## One-command sample
 

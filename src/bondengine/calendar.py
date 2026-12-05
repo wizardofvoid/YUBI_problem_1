@@ -4,7 +4,6 @@ import hashlib
 import json
 from dataclasses import dataclass
 from datetime import date, timedelta
-from pathlib import Path
 
 from .errors import BondError
 
@@ -12,7 +11,6 @@ from .errors import BondError
 RULES = frozenset({"UNADJUSTED", "FOLLOWING", "MODIFIED_FOLLOWING",
                    "PRECEDING", "MODIFIED_PRECEDING"})
 CALENDAR_IDS = frozenset({"WEEKENDS_ONLY", "SAMPLE_IN"})
-CALENDAR_DIR = Path(__file__).resolve().parents[2] / "data" / "calendars"
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,11 +29,10 @@ class Calendar:
         return day.weekday() not in self.weekend and day not in self.holidays
 
 
-def load_calendar(calendar_id: str) -> Calendar:
+def validate_calendar(calendar_id: str, data: dict) -> Calendar:
     if not isinstance(calendar_id, str) or calendar_id not in CALENDAR_IDS:
         raise BondError("CALENDAR_ERROR", "Unknown calendar", "holiday_calendar_id")
     try:
-        data = json.loads((CALENDAR_DIR / f"{calendar_id}.json").read_text(encoding="utf-8"))
         start, end = date.fromisoformat(data["coverage_start"]), date.fromisoformat(data["coverage_end"])
         holidays = frozenset(date.fromisoformat(day) for day in data["holidays"])
         weekend = frozenset(data["weekend_days"])
@@ -47,7 +44,7 @@ def load_calendar(calendar_id: str) -> Calendar:
         canonical = json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return Calendar(calendar_id, data["version"], hashlib.sha256(canonical).hexdigest(),
                         weekend, holidays, start, end)
-    except (OSError, ValueError, TypeError, KeyError) as exc:
+    except (ValueError, TypeError, KeyError) as exc:
         raise BondError("CALENDAR_ERROR", "Calendar data is missing or invalid", "holiday_calendar_id") from exc
 
 

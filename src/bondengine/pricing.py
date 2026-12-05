@@ -1,4 +1,5 @@
 import calendar, math
+from bisect import bisect_left, bisect_right
 from decimal import Decimal, ROUND_HALF_EVEN, localcontext
 from datetime import date
 from math import fsum
@@ -10,18 +11,47 @@ from .calendar import Calendar, adjust
 def add_months(anchor: date, months: int, eom: bool = False) -> date:
     index = anchor.year * 12 + anchor.month - 1 + months
     year, month0 = divmod(index, 12); month = month0 + 1
+    if not 1 <= year <= 9999:
+        raise BondError("INVALID_INSTRUMENT", "Reference grid exceeds supported date range")
     last = calendar.monthrange(year, month)[1]
     month_end_anchor = anchor.day == calendar.monthrange(anchor.year, anchor.month)[1]
     return date(year, month, last if eom and month_end_anchor else min(anchor.day, last))
 
-def _schedule(req: Request) -> list[date]:
-    i = req.instrument; step = 12 // i.coupon_frequency
-    dates = [i.maturity_date]; n = 1
-    while dates[-1] > i.accrual_start_date:
-        dates.append(add_months(i.maturity_date, -step * n, i.end_of_month)); n += 1
-        if len(dates) > 1201: raise BondError("INVALID_INSTRUMENT", "Schedule exceeds supported flow bound")
-    dates.reverse()
-    if dates[0] != i.accrual_start_date: raise BondError("INVALID_INSTRUMENT", "Regular schedule must start at accrual start")
+def _reference_grid(req: Request) -> list[date]:
+    i = req.instrument
+    step = 12 // (i.coupon_frequency or req.compounding_frequency)
+    anchor = i.penultimate_coupon_date or i.maturity_date
+    backward = [anchor]
+    n = 1
+    while backward[-1] > i.accrual_start_date:
+        backward.append(add_months(anchor, -step * n, i.end_of_month))
+        n += 1
+        if len(backward) > 1202: raise BondError("INVALID_INSTRUMENT", "Reference grid exceeds supported bound")
+    forward = [anchor]
+    n = 1
+    while forward[-1] < i.maturity_date:
+        forward.append(add_months(anchor, step * n, i.end_of_month))
+        n += 1
+        if len(backward) + len(forward) - 1 > 1202:
+            raise BondError("INVALID_INSTRUMENT", "Reference grid exceeds supported bound")
+    return backward[::-1] + forward[1:]
+
+
+def _schedule(req: Request, grid: list[date] | None = None) -> list[date]:
+    i = req.instrument
+    if i.instrument_type == "ZERO_COUPON":
+        return [i.accrual_start_date, i.maturity_date]
+    grid = grid if grid is not None else _reference_grid(req)
+    anchor = i.penultimate_coupon_date or i.maturity_date
+    if i.first_coupon_date is not None and i.first_coupon_date not in grid:
+        raise BondError("INVALID_INSTRUMENT", "First coupon date is off the reference grid")
+    dates = [i.accrual_start_date]
+    dates.extend(d for d in grid if i.accrual_start_date < d <= anchor
+                 and (i.first_coupon_date is None or d >= i.first_coupon_date))
+    if anchor != i.maturity_date:
+        dates.append(i.maturity_date)
+    if len(dates) - 1 > 1200:
+        raise BondError("INVALID_INSTRUMENT", "Schedule exceeds supported flow bound")
     return dates
 
 def _evaluate(amounts, exponents, y, m):
@@ -88,39 +118,64 @@ def _solve(target, amounts, exponents, m):
     raise BondError("SOLVER_NON_CONVERGENCE", "Yield solver reached its iteration limit")
 
 def price(req: Request, calendar: Calendar | None = None) -> dict:
-    i = req.instrument; dates = _schedule(req); s = req.settlement_date
-    payment_dates = {d: adjust(d, i.business_day_convention, calendar) for d in dates[1:]}
+    i = req.instrument; grid = _reference_grid(req); dates = _schedule(req, grid); s = req.settlement_date
+    if (calendar.id if calendar is not None else None) != i.holiday_calendar_id:
+        raise BondError("CALENDAR_ERROR", "Calendar does not match requested ID", "holiday_calendar_id")
+    frequency = i.coupon_frequency or req.compounding_frequency
     period_index = max(k for k, d in enumerate(dates[:-1]) if d <= s)
     def alpha(a, b):
-        return year_fraction(a, b, i.day_count_convention, grid=dates,
-                             frequency=i.coupon_frequency, end_of_month=i.end_of_month)
-    period_alpha = alpha(dates[period_index], dates[period_index + 1])
-    if period_alpha <= 0:
-        raise BondError("INVALID_INSTRUMENT", "Accrual period has zero year fraction")
-    fraction = alpha(dates[period_index], s) / period_alpha
+        return year_fraction(a, b, i.day_count_convention, grid=grid,
+                             frequency=frequency, end_of_month=i.end_of_month)
+    def phi(a, b):
+        if a == b: return 0.0
+        terms = []
+        for k in range(bisect_right(grid, a) - 1, bisect_left(grid, b)):
+            left, right = grid[k], grid[k + 1]
+            denominator = alpha(left, right)
+            if denominator <= 0:
+                raise BondError("INVALID_INSTRUMENT", "Reference period has zero year fraction")
+            terms.append(alpha(max(a, left), min(b, right)) / denominator)
+        return fsum(terms)
+    def tau(d):
+        k = bisect_right(grid, d) - 1
+        if d == grid[k]: return float(k)
+        denominator = alpha(grid[k], grid[k + 1])
+        if denominator <= 0:
+            raise BondError("INVALID_INSTRUMENT", "Reference period has zero year fraction")
+        return k + alpha(grid[k], d) / denominator
     coupon_unit = i.face_value * i.coupon_rate
     if not math.isfinite(coupon_unit): raise BondError("NUMERICAL_OVERFLOW", "Coupon amount overflowed")
-    accrued = (coupon_unit * alpha(dates[period_index], s)
-               if i.coupon_amount_method == "ACCRUAL"
-               else coupon_unit / i.coupon_frequency * fraction)
+    if i.instrument_type == "ZERO_COUPON":
+        accrued = 0.0
+    elif i.coupon_amount_method == "ACCRUAL":
+        accrued = coupon_unit * alpha(dates[period_index], s)
+    else:
+        accrued = coupon_unit / frequency * phi(dates[period_index], s)
     flows = []
     for k, d in enumerate(dates[1:], 1):
         if d <= s:
             continue
-        payment = payment_dates[d]
+        payment = adjust(d, i.business_day_convention, calendar)
         if payment <= s:
             raise BondError("INVALID_SETTLEMENT", "Buyer-owned payment is on or before settlement")
-        coupon = (coupon_unit * alpha(dates[k - 1], d)
-                  if i.coupon_amount_method == "ACCRUAL"
-                  else coupon_unit / i.coupon_frequency)
-        flows.append((k, d, payment, coupon + (i.redemption_amount if d == i.maturity_date else 0.0)))
+        start = dates[k - 1]
+        if i.instrument_type == "ZERO_COUPON":
+            coupon = 0.0
+        elif i.coupon_amount_method == "ACCRUAL":
+            coupon = coupon_unit * alpha(start, d)
+        else:
+            coupon = coupon_unit / frequency * phi(start, d)
+        principal = i.redemption_amount if d == i.maturity_date else 0.0
+        flows.append((start, d, payment, coupon, principal))
     if not flows: raise BondError("INVALID_SETTLEMENT", "No buyer-owned cash flows remain")
-    exponents = ([req.compounding_frequency * alpha(s, d) for _, d, _, _ in flows]
-                 if req.yield_basis == "DAY_COUNT"
-                 else [k - period_index - fraction for k, _, _, _ in flows])
+    if req.yield_basis == "DAY_COUNT":
+        exponents = [req.compounding_frequency * alpha(s, d) for _, d, _, _, _ in flows]
+    else:
+        settlement_tau = tau(s)
+        exponents = [tau(d) - settlement_tau for _, d, _, _, _ in flows]
     if any(w < 0 for w in exponents) or any(b < a for a, b in zip(exponents, exponents[1:])):
         raise BondError("INVALID_INSTRUMENT", "Discount times must be nonnegative and ordered")
-    amounts = [amount for _, _, _, amount in flows]
+    amounts = [coupon + principal for _, _, _, coupon, principal in flows]
     if not all(math.isfinite(v) for v in (*amounts, accrued, *exponents)):
         raise BondError("NUMERICAL_OVERFLOW", "Cash flow or discount time overflowed")
     target = req.market_value * i.face_value / 100
@@ -149,5 +204,5 @@ def price(req: Request, calendar: Calendar | None = None) -> dict:
                                            "calendar_version": calendar.version,
                                            "calendar_digest": calendar.digest})
     if req.market_kind == "price": result["solver"] = {"yield": y, "iterations": iterations, "residual": residual, "solver_method": "BRENT"}
-    if req.trace: result["pricing_trace"] = [{"contractual_date": d.isoformat(), "payment_date": payment.isoformat(), "amount": amount, "discount_time": w, "present_value": pv} for (_, d, payment, amount), w, pv in zip(flows, exponents, pvs)]
+    if req.trace: result["pricing_trace"] = [{"accrual_start": start.isoformat(), "accrual_end": d.isoformat(), "contractual_date": d.isoformat(), "payment_date": payment.isoformat(), "coupon_amount": coupon, "principal_amount": principal, "amount": coupon + principal, "discount_time": w, "present_value": pv} for (start, d, payment, coupon, principal), w, pv in zip(flows, exponents, pvs)]
     return result

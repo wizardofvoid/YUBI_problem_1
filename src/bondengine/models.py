@@ -9,7 +9,7 @@ class Instrument:
     face_value: float
     redemption_amount: float
     coupon_rate: float
-    coupon_frequency: int
+    coupon_frequency: int | None
     issue_date: date
     accrual_start_date: date
     maturity_date: date
@@ -18,6 +18,8 @@ class Instrument:
     end_of_month: bool
     coupon_amount_method: str
     holiday_calendar_id: str | None
+    first_coupon_date: date | None
+    penultimate_coupon_date: date | None
 
 @dataclass(frozen=True, slots=True)
 class Request:

@@ -132,7 +132,7 @@ class Phase4Tests(unittest.TestCase):
                     request["market"] = {"snapshot_id": "MKT-001", "currency": "INR",
                                          "price": {"value_per_100": clean, "type": "CLEAN"}}
                     with self.subTest(convention=convention, method=method, basis=basis):
-                        self.assertAlmostEqual(value(request)["yield_to_maturity"], .075, delta=1e-9)
+                        self.assertAlmostEqual(value(request)["yield_to_maturity"], .075, delta=1e-10)
 
     def test_day_count_basis_allows_independent_compounding_frequency(self):
         request = copy.deepcopy(SAMPLE)

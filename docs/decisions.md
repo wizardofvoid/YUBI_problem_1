@@ -23,3 +23,13 @@ For each supported day count, a QuantLib 1.44 bond with an unadjusted semiannual
 Settlement on a weekend or listed holiday is allowed if it is otherwise in the instrument's date interval. Settlement itself is not adjusted. Entitlement follows the contractual coupon date; a buyer-owned coupon whose adjusted payment date is on or before settlement is rejected as `INVALID_SETTLEMENT`. This keeps the rule deterministic without assuming a market-specific settlement calendar.
 
 The Phase 5 boundary dates were checked: 2026-05-30 and 2026-08-01 are Saturdays; 2028-01-15 is Saturday, 2028-01-14 is Friday, and 2028-01-16 is Sunday. Thus the following-adjustment case with settlement on 2028-01-16 is intentionally a non-business-day settlement, and the 2028-01-15 coupon belongs to the seller.
+
+## Phase 6: stubs and zero-coupon bonds
+
+Contractual coupon boundaries and reference-grid dates are separate. The grid remains anchored to maturity or the explicit penultimate coupon date. Periodic stub coupons sum the covered fractions of each reference period, which matters for a long stub spanning more than one quasi-coupon interval. Yield discount times use positions on that same grid; payment-date adjustment does not change them. A zero-coupon bond uses the compounding frequency to form its reference grid but has only one redemption flow and zero accrued interest.
+
+The implementation plan's zero-coupon value was corrected from 70.8918813771 to **70.8918813710** per 100. Direct 50-digit Decimal arithmetic gives 70.8918813709771586, and QuantLib 1.44 gives 70.89188137097722 for 100 / (1 + 0.07/2)^10. The plan's earlier digits were inconsistent with both references. QuantLib also matches the short and long final-stub clean prices and an end-of-month schedule within 1e-6 using `ActualActual(ISMA, schedule)`.
+
+## PR 9 calendar follow-up
+
+`WEEKENDS_ONLY` now covers Python's complete representable date interval and uses version 1.0.1 because its data and digest changed. Calendar files are read only in `service`; the calendar module validates in-memory data and adjusts dates. Direct pricing requires the supplied calendar ID to match the request, and only buyer-owned payments require calendar coverage. The yield round-trip regression uses the specification's 1e-10 tolerance.

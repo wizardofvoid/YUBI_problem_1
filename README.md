@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 1
 
-This repository implements regular fixed-rate bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. The broader convention and instrument coverage in `SPEC.md` remains planned work.
+This repository implements regular fixed-rate bond pricing, price-to-yield solving, risk measures, and a separate demand elasticity scenario. Stub schedules, calendars, zero-coupon bonds, and other later-phase features in `SPEC.md` remain planned work.
 
 ## One-command sample
 
@@ -18,7 +18,7 @@ Without Make, use `docker build -t yubi-bondengine .` followed by `docker run --
 
 `data/samples/bond.json` → validate fields → generate regular unadjusted coupon dates → discount future cash flows at the supplied yield → emit clean price, dirty price, and accrued interest as JSON.
 
-The engine supports regular fixed-rate bonds with annual, semiannual, quarterly, or monthly coupons; ACT/365 Fixed accrual; unadjusted dates; period-basis yields; price-to-yield solving; duration, convexity, DV01; and independent demand scenarios. Unsupported inputs fail explicitly. Stubs, other conventions, zero-coupon bonds, curve pricing, and batch processing remain unimplemented. The current solver uses Brent's method.
+The engine supports regular fixed-rate bonds with annual, semiannual, quarterly, or monthly coupons; six day-count conventions; periodic or accrual coupons; period or day-count yield basis; unadjusted dates; price-to-yield solving; duration, convexity, DV01; and independent demand scenarios. Unsupported inputs fail explicitly. Stubs, business-day calendars, zero-coupon bonds, curve pricing, and batch processing remain unimplemented. The current solver uses Brent's method.
 
 ## Repository layout
 
@@ -30,4 +30,4 @@ The engine supports regular fixed-rate bonds with annual, semiannual, quarterly,
 
 The runtime has no third-party packages. `requirements.lock` records that empty dependency set; the Docker base image is pinned by digest. The test image uses `requirements-test.lock`, with exact versions of its third-party dependencies. The runtime build does not need a package download.
 
-The Phase 3 regular sample price, accrued interest, duration, and convexity match QuantLib under the explicitly matched coupon convention. The reference check does not cover the unimplemented convention variants. Baseline timings depend on the host; see `docs/decisions.md` for the comparison and its limits.
+The Phase 3 regular sample price, accrued interest, duration, and convexity match QuantLib under the explicitly matched coupon convention. Phase 4 compares accrual coupons and day-count yield pricing against QuantLib for each supported day count. Baseline timings depend on the host; see `docs/decisions.md` for the comparisons and their limits.

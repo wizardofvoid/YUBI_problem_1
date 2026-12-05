@@ -19,7 +19,7 @@ def main() -> int:
             path = args.input or Path(__file__).resolve().parents[2] / "data" / "samples" / "bond.json"
             raw = parse_json(path.read_text(encoding="utf-8"))
             success = value(raw)
-            rejected = dict(raw, instrument=dict(raw["instrument"], day_count_convention="ACT_ACT_ISDA"))
+            rejected = dict(raw, instrument=dict(raw["instrument"], day_count_convention="ACT/ACT"))
             try:
                 value(rejected)
             except BondError as exc:

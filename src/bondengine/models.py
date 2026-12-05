@@ -16,6 +16,7 @@ class Instrument:
     day_count_convention: str
     business_day_convention: str
     end_of_month: bool
+    coupon_amount_method: str
 
 @dataclass(frozen=True, slots=True)
 class Request:

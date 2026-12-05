@@ -3,21 +3,27 @@ from pathlib import Path
 from .errors import BondError
 from .parsing import parse_json
 from .service import value
+from .demand import estimate
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="High precision bond engine")
-    parser.add_argument("command", choices=("price", "demo"))
+    parser.add_argument("command", choices=("price", "yield", "demand", "demo"))
     parser.add_argument("--input", type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "demand":
+            if not args.input: parser.error("demand requires --input")
+            print(json.dumps(estimate(parse_json(args.input.read_text(encoding="utf-8"))), sort_keys=True, separators=(",", ":"), allow_nan=False))
+            return 0
         if args.command == "demo":
             path = args.input or Path(__file__).resolve().parents[2] / "data" / "samples" / "bond.json"
-            raw = json.loads(path.read_text(encoding="utf-8"))
-            print(json.dumps(value(raw), sort_keys=True, separators=(",", ":"), allow_nan=False))
+            raw = parse_json(path.read_text(encoding="utf-8"))
+            success = value(raw)
             rejected = dict(raw, instrument=dict(raw["instrument"], day_count_convention="ACT_ACT_ISDA"))
             try:
                 value(rejected)
             except BondError as exc:
+                print(json.dumps(success, sort_keys=True, separators=(",", ":"), allow_nan=False))
                 print(json.dumps({"ok": False, "error": exc.as_dict()}, sort_keys=True, separators=(",", ":")))
             return 0
         else:

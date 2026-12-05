@@ -23,15 +23,15 @@ The modular Python engine separates parsing, pricing, risk calculations, demand 
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-Tests cover deterministic output, clean/dirty/accrued reconciliation, monotonic price with yield, final principal, contiguous regular and stub periods, zero-coupon flows, input rejection, day-count edge cases, discount-time ordering, yield round trips, calendar coverage, business-day adjustment, and contractual-date entitlement. An independent Decimal pricer checks randomly generated regular bonds. QuantLib checks the sample's clean price, accrued interest, Macaulay and modified duration, convexity, accrual/day-count prices across all six day counts, short and long final stubs, end-of-month schedules, and the zero-coupon example. Concurrency tests remain planned.
+Tests cover the 16 named invariants, including ordered identical output from one and four workers. A Decimal pricer and QuantLib provide independent price checks. A 104-case black-box JSON fuzz run completed under a three-second per-request cap without a traceback; five isolated source mutations were caught by existing tests.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-On a Windows 11 host with Python 3.13.12 and 16 logical cores, the saved Phase 3 baseline is in `benchmarks/results/phase3-baseline.json`. The Phase 8 10,000-row measurement found 4,047 uncached and 6,681 cached sample repricings per second. A mixed JSON Lines batch ran at 7,048 rows/s with one worker and 9,200 rows/s with four, with identical output hashes. These single-run host measurements exclude Docker build time and are not throughput guarantees; full methods and environment are in `benchmarks/results/phase8-batch.json`.
+On Windows 11, Python 3.13.12 and 16 logical cores, the saved Phase 9 10-year warm repricing run reached 5,128/s against the 10,000/s target. Single-request p95 was 0.222 ms. Repeated three-row mixed batches of 100,000 rows took 15.208 s with one worker and 6.886 s with four, with identical hashes. These single-run host results exclude Docker build time and are not capacity guarantees; see `benchmarks/results/phase9-*.json`.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
-**TODO:** Replace projected bottlenecks with measurements and explain the delivered design's 10× scaling behavior.
+Profiling identified repeated schedule work; the bounded cache removes that work for repeated contracts. Parsing, output rounding and settlement-specific pricing remain per request. Four processes improve the 100,000-row workload but add startup cost at 1,000 rows. At 10× load, profile a representative portfolio, tune batch chunking and cache capacity, then consider array-based cash flows or a compiled discount loop if discounting dominates.
 
 ## 8. AI Assistance Audit Log
 

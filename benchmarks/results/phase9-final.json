@@ -1,0 +1,51 @@
+{
+  "cache": {
+    "hit_rate": 0.9998214285714285,
+    "hits": 11198,
+    "misses": 2,
+    "peak_traced_bytes_1000_reprices": 6545
+  },
+  "environment": {
+    "logical_cores": 16,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+    "python": "3.13.12"
+  },
+  "repetitions": 1,
+  "seed": 20261205,
+  "solver_iterations": {
+    "max": 10,
+    "mean": 10,
+    "min": 10
+  },
+  "targets": {
+    "warm_repricing_10y_at_least_10000_per_second": false
+  },
+  "warmup_iterations": 100,
+  "workloads": {
+    "cold_uncached": {
+      "operations": 10000,
+      "p50_ms": 0.3838,
+      "p95_ms": 0.5929,
+      "p99_ms": 0.7863,
+      "per_second": 2442.7348448977286,
+      "seconds": 4.093772199994419
+    },
+    "warm_repricing_10y": {
+      "operations": 10000,
+      "p50_ms": 0.1908,
+      "p95_ms": 0.2443,
+      "p99_ms": 0.3148,
+      "per_second": 5127.939264365053,
+      "seconds": 1.9501010999665596
+    },
+    "yield_solving": {
+      "operations": 1000,
+      "p50_ms": 0.2388,
+      "p95_ms": 0.2915,
+      "p99_ms": 0.3255,
+      "per_second": 4025.5461161588805,
+      "seconds": 0.24841349996859208
+    }
+  }
+}

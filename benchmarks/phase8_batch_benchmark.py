@@ -57,7 +57,7 @@ def main():
         "repetitions": 1,
         "workloads": timings,
     }
-    output = ROOT / "benchmarks/results/phase8-batch.json"
+    output = ROOT / "benchmarks/results/phase9-batch.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True))

@@ -60,7 +60,7 @@ def main():
             "batch_loop_100": measure(lambda: [value(request) for _ in range(100)], count),
         },
     }
-    output = ROOT / "benchmarks/results/phase8-kernel.json"
+    output = ROOT / "benchmarks/results/phase9-kernel.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True))

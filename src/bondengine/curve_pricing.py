@@ -30,6 +30,8 @@ def evaluate_curve(flows: list[tuple[date, float]], curve: CurveQuote,
     try:
         factors = tuple(math.exp(log_discount(payment) - settlement_log)
                         for payment, _ in flows)
+        if any(factor == 0.0 for factor in factors):
+            raise BondError("NUMERICAL_OVERFLOW", "Curve discount factor underflowed")
         pvs = tuple(amount * factor for (_, amount), factor in zip(flows, factors))
         dirty = fsum(pvs)
     except OverflowError as exc:

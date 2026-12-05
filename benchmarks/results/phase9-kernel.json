@@ -1,0 +1,34 @@
+{
+  "environment": {
+    "logical_cores": 16,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+    "python": "3.13.12"
+  },
+  "repetitions": 1,
+  "seed": 20261205,
+  "warmup_iterations": 100,
+  "workloads": {
+    "batch_loop_100": {
+      "operations": 1000,
+      "operations_per_second": 58.7895459418226,
+      "p50_ms": 16.749,
+      "p95_ms": 19.7991,
+      "p99_ms": 22.5229
+    },
+    "pricing_kernel": {
+      "operations": 1000,
+      "operations_per_second": 4404.539318221359,
+      "p50_ms": 0.2083,
+      "p95_ms": 0.3137,
+      "p99_ms": 0.501
+    },
+    "single_request": {
+      "operations": 1000,
+      "operations_per_second": 5855.219166708629,
+      "p50_ms": 0.1658,
+      "p95_ms": 0.2221,
+      "p99_ms": 0.2709
+    }
+  }
+}

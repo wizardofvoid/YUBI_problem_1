@@ -9,3 +9,5 @@ jobs:
         run: timeout 180s make run
       - name: Test in container
         run: make test
+      - name: Check submission word count
+        run: python3 scripts/check_submission_wordcount.py

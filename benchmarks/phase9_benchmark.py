@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from bondengine.cache import ContractCache
 from bondengine.service import value
-from evidence import provenance, write_audit
+from evidence import provenance, write_evidence
 
 SAMPLES = {}
 
@@ -80,16 +80,15 @@ def main():
                     workloads["warm_repricing_10y"]["per_second"] >= 10000},
     }
     output = ROOT / "benchmarks/results/phase9-final.json"
-    output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     equal_prices = value(long_bond, cache=None) == value(long_bond, cache=cache)
     yield_delta = abs(value(price_request, cache=cache)["yield_to_maturity"] -
                       sample["market"]["yield"])
     if not equal_prices or yield_delta > 1e-10:
         raise AssertionError("Benchmark correctness check failed")
-    write_audit(output.with_name("phase9-final-audit.json"),
-                provenance(ROOT, Path(__file__), [ROOT / "data/samples/bond.json"]),
-                SAMPLES, {"cached_equals_uncached": equal_prices,
-                          "yield_round_trip_delta": yield_delta})
+    write_evidence(output, report,
+                   provenance(ROOT, Path(__file__), [ROOT / "data/samples/bond.json"]),
+                   SAMPLES, {"cached_equals_uncached": equal_prices,
+                             "yield_round_trip_delta": yield_delta})
     print(json.dumps(report, indent=2, sort_keys=True))
 
 

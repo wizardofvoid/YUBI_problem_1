@@ -7,6 +7,7 @@ import os
 import platform
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -51,7 +52,22 @@ def provenance(root: Path, benchmark: Path, inputs: list[Path]):
                          "python": platform.python_version()}}
 
 
-def write_audit(path: Path, provenance_data: dict, samples: dict, verification: dict):
-    path.write_text(json.dumps({"provenance": provenance_data, "latency_samples_ms": samples,
-                                "correctness_verification": verification},
-                               indent=2, sort_keys=True) + "\n", encoding="utf-8")
+def write_evidence(path: Path, report: dict, provenance_data: dict,
+                   samples: dict, verification: dict):
+    """Publish the verified summary and its audit as one atomic artifact."""
+    evidence = {**report, "audit": {"provenance": provenance_data,
+                                    "latency_samples_ms": samples,
+                                    "correctness_verification": verification}}
+    content = json.dumps(evidence, indent=2, sort_keys=True) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+                                         dir=path.parent, prefix=f".{path.stem}-",
+                                         suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(content)
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)

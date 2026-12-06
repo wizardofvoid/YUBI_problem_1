@@ -20,6 +20,9 @@ class Phase2Tests(unittest.TestCase):
         result = value(request)
         self.assertAlmostEqual(result["yield_to_maturity"], 0.075, places=10)
         self.assertEqual(result["solver"]["solver_method"], "BRENT")
+        repriced = json.loads(json.dumps(SAMPLE))
+        repriced["market"]["yield"] = result["yield_to_maturity"]
+        self.assertAlmostEqual(value(repriced)["clean_price_per_100"], clean, delta=1e-9)
 
     def test_domain_rejection(self):
         request = json.loads(json.dumps(SAMPLE)); request["market"] = {"snapshot_id": "MKT-001", "currency": "INR", "price": {"value_per_100": 0.000000001, "type": "DIRTY"}}

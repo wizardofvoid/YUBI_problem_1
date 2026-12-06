@@ -12,13 +12,16 @@ sys.path.insert(0, str(ROOT / "src"))
 from bondengine.parsing import parse_request
 from bondengine.pricing import price
 from bondengine.service import value
+from evidence import provenance, write_audit
+
+SAMPLES = {}
 
 
 def percentile(sorted_values, percentile_rank):
     return sorted_values[min(len(sorted_values) - 1, int((len(sorted_values) - 1) * percentile_rank))]
 
 
-def measure(operation, count):
+def measure(operation, count, name):
     for _ in range(100):
         operation()
     samples = []
@@ -29,6 +32,7 @@ def measure(operation, count):
         samples.append((time.perf_counter_ns() - start) / 1_000_000)
     elapsed = (time.perf_counter_ns() - start_all) / 1_000_000_000
     samples.sort()
+    SAMPLES[name] = samples
     return {
         "operations": count,
         "p50_ms": percentile(samples, .50),
@@ -44,6 +48,9 @@ def main():
         raise SystemExit("BONDENGINE_BENCHMARK_ITERATIONS must be positive")
     request = json.loads((ROOT / "data/samples/bond.json").read_text(encoding="utf-8"))
     parsed = parse_request(request)
+    identical = price(parsed) == value(request)
+    if not identical:
+        raise AssertionError("Kernel and service valuation disagree")
     report = {
         "seed": 20261205,
         "warmup_iterations": 100,
@@ -55,14 +62,17 @@ def main():
             "logical_cores": os.cpu_count(),
         },
         "workloads": {
-            "pricing_kernel": measure(lambda: price(parsed), count),
-            "single_request": measure(lambda: value(request), count),
-            "batch_loop_100": measure(lambda: [value(request) for _ in range(100)], count),
+            "pricing_kernel": measure(lambda: price(parsed), count, "pricing_kernel"),
+            "single_request": measure(lambda: value(request), count, "single_request"),
+            "batch_loop_100": measure(lambda: [value(request) for _ in range(100)], count, "batch_loop_100"),
         },
     }
     output = ROOT / "benchmarks/results/phase9-kernel.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_audit(output.with_name("phase9-kernel-audit.json"),
+                provenance(ROOT, Path(__file__), [ROOT / "data/samples/bond.json"]),
+                SAMPLES, {"kernel_equals_service": identical})
     print(json.dumps(report, indent=2, sort_keys=True))
 
 

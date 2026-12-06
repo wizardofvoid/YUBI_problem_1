@@ -36,10 +36,14 @@ def main():
             source = target.read_text(encoding="utf-8")
             if source.count(old) != 1:
                 raise AssertionError(f"mutation anchor changed: {name}")
-            target.write_text(source.replace(old, new), encoding="utf-8")
             env = {**os.environ, "PYTHONPATH": os.pathsep.join(
                 (str(isolated), str(ROOT), str(ROOT / ".phase3-deps"),
                  os.environ.get("PYTHONPATH", "")))}
+            baseline = subprocess.run([sys.executable, "-m", "unittest", test], cwd=ROOT,
+                                      env=env, capture_output=True, text=True, timeout=30)
+            if baseline.returncode != 0:
+                raise AssertionError(f"unmodified test failed: {name}\n{baseline.stderr}")
+            target.write_text(source.replace(old, new), encoding="utf-8")
             run = subprocess.run([sys.executable, "-m", "unittest", test], cwd=ROOT,
                                  env=env, capture_output=True, text=True, timeout=30)
             if run.returncode == 0 or "FAIL:" not in run.stderr or "ERROR:" in run.stderr:

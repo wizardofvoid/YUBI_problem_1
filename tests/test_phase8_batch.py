@@ -91,7 +91,7 @@ class Phase8BatchTests(unittest.TestCase):
     def test_binary_reader_bounds_a_huge_physical_line(self):
         class BoundedStream(io.BytesIO):
             def readline(self, size=-1):
-                self_max = MAX_ROW_BYTES + 1
+                self_max = MAX_ROW_BYTES + 2
                 if size < 0 or size > self_max:
                     raise AssertionError("unbounded read")
                 return super().readline(size)
@@ -100,6 +100,11 @@ class Phase8BatchTests(unittest.TestCase):
         rows = list(iter_batch(bounded_file_rows(BoundedStream(content)), workers=1))
         self.assertEqual(json.loads(rows[0][0])["error"]["code"], "INVALID_REQUEST")
         self.assertTrue(rows[1][1])
+
+    def test_crlf_row_at_normalized_size_limit(self):
+        row = b" " * (MAX_ROW_BYTES - 1) + b"\r\n"
+        self.assertEqual(list(bounded_file_rows(io.BytesIO(row))),
+                         [b" " * (MAX_ROW_BYTES - 1) + b"\n"])
 
     def test_batch_loads_only_requested_calendar(self):
         with patch("bondengine.service.load_calendar", side_effect=AssertionError("unused calendar")):

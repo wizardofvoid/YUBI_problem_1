@@ -27,7 +27,7 @@ Tests cover the 16 named invariants, including ordered identical output from one
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-On Windows 11, Python 3.13.12 and 16 logical cores, the saved Phase 9 10-year warm repricing run reached 5,128/s against the 10,000/s target. Single-request p95 was 0.222 ms. Repeated three-row mixed batches of 100,000 rows took 15.208 s with one worker and 6.886 s with four, with identical hashes. These single-run host results exclude Docker build time and are not capacity guarantees; see `benchmarks/results/phase9-*.json`.
+On Windows 11, Python 3.13.12 and 16 logical cores, the saved Phase 9 10-year warm repricing run reached 4,883/s against the 10,000/s target. Single-request p95 was 0.821 ms. In paired runs of 100,000 mixed rows, median time was 16.618 s with one worker and 8.772 s with four, with identical hashes. The rows include 66,667 successful valuations and 33,333 expected rejections. These host results exclude Docker build time and are not capacity guarantees; raw samples and methods are in `benchmarks/results/phase9-*.json`.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 

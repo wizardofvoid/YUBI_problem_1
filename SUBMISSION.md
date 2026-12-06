@@ -23,7 +23,7 @@ Python modules separate parsing, schedules, day counts, calendars, curve pricing
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-The 16 mapped invariants cover price reconciliation, monotonicity, principal conservation, coupon continuity, round trips, finiteness, snapshot isolation, scaling, and ordered parallel equivalence. Tests target leap dates, stubs, calendar coverage, extreme yields, overflow, malformed UTF-8, and oversized rows. A Decimal oracle and QuantLib comparisons check independent numeric behavior. A 104-case fuzz run required expected exit codes and finite successful output; five deliberate mutations each failed a previously passing test.
+The 16 invariants cover price reconciliation, monotonicity, principal conservation, coupon continuity, round trips, finiteness, snapshot isolation, scaling, and ordered parallel equivalence. Tests target leap dates, stubs, calendar coverage, extreme yields, overflow, malformed UTF-8, and oversized rows. A Decimal oracle and QuantLib comparisons check independent numeric behavior. All 89 Docker tests passed. A 104-case fuzz run required expected exit codes and finite successful output; five deliberate mutations each failed a previously passing test.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 

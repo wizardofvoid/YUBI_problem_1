@@ -5,6 +5,25 @@
     "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
     "python": "3.13.12"
   },
+  "provenance": {
+    "git_dirty_paths": [],
+    "git_head": "a28cadbcfa624646a2cb53258aa6ec254edd51f1",
+    "hardware": {
+      "logical_cores": 16,
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+      "python": "3.13.12",
+      "ram_bytes": 16556580864
+    },
+    "inputs_sha256": {
+      "data\\samples\\portfolio.jsonl": "44cfdf25ae3ada93e724e4a44d4921ea45c728f8a1dc375d3bf99a493ac440d1"
+    },
+    "invocation": [
+      "C:\\Users\\saraf\\miniconda3\\python.exe",
+      "benchmarks/phase9_scale_benchmark.py"
+    ],
+    "source_sha256": "d53f77eadf689e5369cb79b686fcd33abcce42fa4ba7096b996b8e914d06d63a"
+  },
   "repetitions": 2,
   "seed": 20261205,
   "workers": [
@@ -15,23 +34,23 @@
     "1000": {
       "errors": 333,
       "median_seconds": {
-        "1": 0.17402569999103434,
-        "4": 1.1346569499874022
+        "1": 0.20320630000787787,
+        "4": 0.8821123499947134
       },
       "runs": [
         {
           "measurements": {
             "1": {
               "errors": 333,
-              "rows_per_second": 5605.934217227886,
-              "seconds": 0.17838240001583472,
+              "rows_per_second": 4231.201301529992,
+              "seconds": 0.23633949999930337,
               "sha256": "fbe8e07aefe8458ddd0ecfc8cfbbb66dadc7fa957c87bcc91eab1799bc71666d",
               "successes": 667
             },
             "4": {
               "errors": 333,
-              "rows_per_second": 848.5632763132713,
-              "seconds": 1.1784624999854714,
+              "rows_per_second": 1043.0406554344866,
+              "seconds": 0.9587353999959305,
               "sha256": "fbe8e07aefe8458ddd0ecfc8cfbbb66dadc7fa957c87bcc91eab1799bc71666d",
               "successes": 667
             }
@@ -45,15 +64,15 @@
           "measurements": {
             "1": {
               "errors": 333,
-              "rows_per_second": 5893.82857327509,
-              "seconds": 0.16966899996623397,
+              "rows_per_second": 5879.824616022539,
+              "seconds": 0.17007310001645237,
               "sha256": "fbe8e07aefe8458ddd0ecfc8cfbbb66dadc7fa957c87bcc91eab1799bc71666d",
               "successes": 667
             },
             "4": {
               "errors": 333,
-              "rows_per_second": 916.7151456282484,
-              "seconds": 1.090851399989333,
+              "rows_per_second": 1241.4814200611654,
+              "seconds": 0.8054892999934964,
               "sha256": "fbe8e07aefe8458ddd0ecfc8cfbbb66dadc7fa957c87bcc91eab1799bc71666d",
               "successes": 667
             }
@@ -69,23 +88,23 @@
     "10000": {
       "errors": 3333,
       "median_seconds": {
-        "1": 1.6758550999802537,
-        "4": 1.7234232500195503
+        "1": 1.2507356000132859,
+        "4": 0.8943495999847073
       },
       "runs": [
         {
           "measurements": {
             "1": {
               "errors": 3333,
-              "rows_per_second": 5717.269475639959,
-              "seconds": 1.7490866999723949,
+              "rows_per_second": 7923.31812696557,
+              "seconds": 1.262097500031814,
               "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
               "successes": 6667
             },
             "4": {
               "errors": 3333,
-              "rows_per_second": 5339.860493978308,
-              "seconds": 1.872708100010641,
+              "rows_per_second": 11461.856660621499,
+              "seconds": 0.8724589999765158,
               "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
               "successes": 6667
             }
@@ -99,15 +118,15 @@
           "measurements": {
             "1": {
               "errors": 3333,
-              "rows_per_second": 6239.768729258104,
-              "seconds": 1.6026234999881126,
+              "rows_per_second": 8068.59141842553,
+              "seconds": 1.2393736999947578,
               "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
               "successes": 6667
             },
             "4": {
               "errors": 3333,
-              "rows_per_second": 6352.681568418129,
-              "seconds": 1.5741384000284597,
+              "rows_per_second": 10914.168577276465,
+              "seconds": 0.9162401999928989,
               "sha256": "d25920b56f2cee8a7dae00116e5850c27f2e1f291558e53c4083383a236344f3",
               "successes": 6667
             }
@@ -123,23 +142,23 @@
     "100000": {
       "errors": 33333,
       "median_seconds": {
-        "1": 16.617871299997205,
-        "4": 8.771708300017053
+        "1": 12.331850299990037,
+        "4": 4.268676900013816
       },
       "runs": [
         {
           "measurements": {
             "1": {
               "errors": 33333,
-              "rows_per_second": 5781.1957543278,
-              "seconds": 17.297459599969443,
+              "rows_per_second": 7870.65361552133,
+              "seconds": 12.70542509999359,
               "sha256": "fd1aa3127ae9da762985b697a8e94910d9f14d7cde29732a750a4459ca15e878",
               "successes": 66667
             },
             "4": {
               "errors": 33333,
-              "rows_per_second": 11296.977775989211,
-              "seconds": 8.851925000024494,
+              "rows_per_second": 22795.598388736715,
+              "seconds": 4.386811800010037,
               "sha256": "fd1aa3127ae9da762985b697a8e94910d9f14d7cde29732a750a4459ca15e878",
               "successes": 66667
             }
@@ -153,15 +172,15 @@
           "measurements": {
             "1": {
               "errors": 33333,
-              "rows_per_second": 6274.201556079996,
-              "seconds": 15.938283000024967,
+              "rows_per_second": 8362.40978058358,
+              "seconds": 11.958275499986485,
               "sha256": "fd1aa3127ae9da762985b697a8e94910d9f14d7cde29732a750a4459ca15e878",
               "successes": 66667
             },
             "4": {
               "errors": 33333,
-              "rows_per_second": 11505.504992939233,
-              "seconds": 8.691491600009613,
+              "rows_per_second": 24093.238907009276,
+              "seconds": 4.1505420000175945,
               "sha256": "fd1aa3127ae9da762985b697a8e94910d9f14d7cde29732a750a4459ca15e878",
               "successes": 66667
             }

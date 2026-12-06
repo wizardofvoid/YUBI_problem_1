@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from bondengine.parsing import parse_request
 from bondengine.pricing import price
 from bondengine.service import value
-from evidence import provenance, write_audit
+from evidence import provenance, write_evidence
 
 SAMPLES = {}
 
@@ -68,11 +68,9 @@ def main():
         },
     }
     output = ROOT / "benchmarks/results/phase9-kernel.json"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    write_audit(output.with_name("phase9-kernel-audit.json"),
-                provenance(ROOT, Path(__file__), [ROOT / "data/samples/bond.json"]),
-                SAMPLES, {"kernel_equals_service": identical})
+    write_evidence(output, report,
+                   provenance(ROOT, Path(__file__), [ROOT / "data/samples/bond.json"]),
+                   SAMPLES, {"kernel_equals_service": identical})
     print(json.dumps(report, indent=2, sort_keys=True))
 
 

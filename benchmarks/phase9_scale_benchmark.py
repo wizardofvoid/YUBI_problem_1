@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from bondengine.batch import iter_batch
+from evidence import provenance
 
 
 def main():
@@ -49,6 +50,8 @@ def main():
               "environment": {"python": platform.python_version(),
                               "platform": platform.platform(), "processor": platform.processor(),
                               "logical_cores": os.cpu_count()},
+              "provenance": provenance(ROOT, Path(__file__),
+                                       [ROOT / "data/samples/portfolio.jsonl"]),
               "workloads": results}
     output = ROOT / "benchmarks/results/phase9-scale-paired.json"
     output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")

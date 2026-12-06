@@ -3,7 +3,7 @@
 Candidate Name: Ayush Saraf
 Institution & Roll Identifier: VIT Vellore | 23BCE0542
 GitHub Repository Link: https://github.com/wizardofvoid/YUBI_problem_1
-Target Commit Hash (last code commit): 1f0e4e815c889ae40feb8164837536bd3c186bb2
+Target Commit Hash (project version to evaluate): 221ff6b932adc956fdad2822e5fc12d8c4bacbd1
 
 ## 1. Problem Definition
 
@@ -37,4 +37,4 @@ Profiling identified repeated schedule construction, which the LRU removes for r
 
 OpenAI Codex and CodeRabbit assisted with implementation and review. An early generated discount exponent counted periods from issue rather than settlement, producing a dirty price of 768.95 for a near-par sample. The sample run exposed it; the formula was rebased at settlement and checked by a golden regression and QuantLib. CodeRabbit later identified a midpoint-only solver mislabeled Brent; safeguarded interpolation and yield round-trip tests corrected it. During Phase 9, an AI-drafted mutation harness initially counted setup errors as kills; the harness was changed to require an unmodified passing baseline followed by an assertion failure. The fuller audit is in `docs/ai_assistance_log.md`.
 
-The hash above identifies the final code commit. The separately submitted SHA identifies the final documentation-only commit containing this report.
+The target SHA identifies the completed project commit. The submitted SHA is its report-only successor.

@@ -3,7 +3,7 @@
 Candidate Name: Ayush Saraf
 Institution & Roll Identifier: VIT Vellore | 23BCE0542
 GitHub Repository Link: https://github.com/wizardofvoid/YUBI_problem_1
-Target Commit Hash (last code commit): 5e40cf70fc722558ccc61443ff535b8752a50352
+Target Commit Hash (last code commit): 1f0e4e815c889ae40feb8164837536bd3c186bb2
 
 ## 1. Problem Definition
 
@@ -27,7 +27,7 @@ The 16 mapped invariants cover price reconciliation, monotonicity, principal con
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-On Windows 11, Python 3.13.12 and 16 logical cores, the saved Phase 9 10-year warm repricing run reached 4,883/s against the 10,000/s target. Single-request p95 was 0.821 ms. In paired runs of 100,000 mixed rows, median time was 16.618 s with one worker and 8.772 s with four, with identical hashes. The rows include 66,667 successful valuations and 33,333 expected rejections. These host results exclude Docker build time and are not capacity guarantees; raw samples and methods are in `benchmarks/results/phase9-*.json`.
+On Windows 11, Python 3.13.12 and 16 logical cores, the refreshed Phase 9 10-year warm repricing run reached 6,307/s against the 10,000/s target. Single-request p95 was 0.347 ms. In paired runs of 100,000 mixed rows, median time was 12.332 s with one worker and 4.269 s with four, with identical hashes. The rows include 66,667 successful valuations and 33,333 expected rejections. These host results exclude Docker build time and are not capacity guarantees; raw samples and methods are in `benchmarks/results/phase9-*.json`.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
